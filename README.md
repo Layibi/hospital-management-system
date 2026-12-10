@@ -34,7 +34,7 @@ role-based access, and a public website with a blog and inquiry system.
 ## Tech Stack
 
 - **Backend:** Django 4.2 (Python)
-- **Database:** SQLite
+- **Database:** PostgreSQL in production (SQLite local fallback)
 - **Frontend:** Django Templates, Bootstrap 5, crispy-forms
 - **Auth:** Django auth with a custom `users.User` model + role middleware
 - **PDF:** xhtml2pdf · **Email/OTP:** SMTP + IMAP (Gmail)
@@ -92,8 +92,10 @@ EMAIL_HOST=your.address@gmail.com
 EMAIL_APP_PASSKEY=your-gmail-app-password
 
 # Optional
-SECRET_KEY=change-me-in-production
+DJANGO_SECRET_KEY=change-me-in-production
 DJANGO_ENV=dev            # 'dev' (default) or 'prod'
+# Optional: set this to a PostgreSQL connection URL to use PostgreSQL
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
 ```
 
 ### 4. Apply migrations
@@ -126,8 +128,21 @@ Open http://127.0.0.1:8000/  ·  Admin panel: http://127.0.0.1:8000/admin/
 ## Environments
 
 Settings are split into `hms_project/settings/{base,dev,prod}.py` and selected
-by the `DJANGO_ENV` variable (`dev` by default). `dev` enables DEBUG and local
-hosts; `prod` disables DEBUG, sets allowed hosts, and enables security cookies.
+by the `DJANGO_ENV` variable (`dev` by default). `dev` enables DEBUG by default
+and local hosts; `prod` uses the `DJANGO_DEBUG` value (false by default), adds
+the Render host defaults, and enables security cookies. `DATABASE_URL` selects
+PostgreSQL; without it, settings use the local SQLite database.
+
+### Coolify deployment
+
+Set `DJANGO_ENV=prod`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` (your
+deployed hostname), `CSRF_TRUSTED_ORIGINS` (the HTTPS origin), and
+`DATABASE_URL` (the PostgreSQL service URL) in the app's environment. Use
+`./build.sh` as the build command so static files are collected and migrations
+are applied; the PostgreSQL service must be reachable during that build.
+WhiteNoise serves `/static/` from the collected assets and static-file finders.
+Switching `DATABASE_URL` does not copy existing SQLite records; the PostgreSQL
+database starts empty apart from migrated schema.
 
 ---
 

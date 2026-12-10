@@ -12,26 +12,16 @@ def _csv_env(name):
 # Render publishes the service hostname as RENDER_EXTERNAL_HOSTNAME; the leading
 # dot on '.onrender.com' matches any subdomain, which covers renamed services.
 # Extra hosts can be supplied via the ALLOWED_HOSTS env var (comma-separated).
-ALLOWED_HOSTS.append('.onrender.com')
+ALLOWED_HOSTS = [*ALLOWED_HOSTS, '.onrender.com']
 if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 ALLOWED_HOSTS += _csv_env('ALLOWED_HOSTS')
 
 # Every entry must include a scheme -- Django 4.0+ rejects bare hosts and '*'
 # with system check 4_0.E001, which stops the app from booting at all.
-CSRF_TRUSTED_ORIGINS.append('https://*.onrender.com')
+CSRF_TRUSTED_ORIGINS = [*CSRF_TRUSTED_ORIGINS, 'https://*.onrender.com']
 if os.environ.get('RENDER_EXTERNAL_URL'):
     CSRF_TRUSTED_ORIGINS.append(os.environ['RENDER_EXTERNAL_URL'].rstrip('/'))
-
-# DEBUG = False stops Django serving /static/ itself, so WhiteNoise takes over.
-# It has to sit directly after SecurityMiddleware.
-MIDDLEWARE = MIDDLEWARE[:1] + ['whitenoise.middleware.WhiteNoiseMiddleware'] + MIDDLEWARE[1:]  # noqa: F405
-
-# Fall back to the staticfiles finders (i.e. serve straight out of STATICFILES_DIRS
-# and each app's static/ dir) so the site still gets its CSS when the host's build
-# command has not run collectstatic. build.sh runs it, which is faster and adds
-# compression, but this keeps a misconfigured build from shipping an unstyled site.
-WHITENOISE_USE_FINDERS = True
 
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
