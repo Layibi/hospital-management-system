@@ -3,8 +3,6 @@ import os
 
 from .base import *  # noqa: F401,F403
 
-DEBUG = False
-
 
 def _csv_env(name):
     """Read a comma-separated environment variable into a list of entries."""
@@ -14,22 +12,16 @@ def _csv_env(name):
 # Render publishes the service hostname as RENDER_EXTERNAL_HOSTNAME; the leading
 # dot on '.onrender.com' matches any subdomain, which covers renamed services.
 # Extra hosts can be supplied via the ALLOWED_HOSTS env var (comma-separated).
-ALLOWED_HOSTS = ['.onrender.com']
+ALLOWED_HOSTS.append('.onrender.com')
 if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 ALLOWED_HOSTS += _csv_env('ALLOWED_HOSTS')
 
 # Every entry must include a scheme -- Django 4.0+ rejects bare hosts and '*'
 # with system check 4_0.E001, which stops the app from booting at all.
-CSRF_TRUSTED_ORIGINS = ['https://*.onrender.com']
+CSRF_TRUSTED_ORIGINS.append('https://*.onrender.com')
 if os.environ.get('RENDER_EXTERNAL_URL'):
     CSRF_TRUSTED_ORIGINS.append(os.environ['RENDER_EXTERNAL_URL'].rstrip('/'))
-CSRF_TRUSTED_ORIGINS += _csv_env('CSRF_TRUSTED_ORIGINS')
-
-# Render terminates TLS at its proxy and forwards the request over plain HTTP.
-# Without this Django sees request.scheme == 'http' and rejects HTTPS form
-# posts as CSRF origin mismatches.
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # DEBUG = False stops Django serving /static/ itself, so WhiteNoise takes over.
 # It has to sit directly after SecurityMiddleware.
