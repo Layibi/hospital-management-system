@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartCare Hospital - Reply</title>
+    <title>Gifted Hands Clinic - Reply</title>
     <style>
         body {
             margin: 0;
@@ -21,7 +21,7 @@
             overflow: hidden;
         }
         .header {
-            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            background: linear-gradient(135deg, #1A76D1 0%, #007BFF 100%);
             padding: 20px;
             text-align: center;
         }
@@ -40,7 +40,7 @@
         }
         .inquiry-box {
             background-color: #f8fafc;
-            border-left: 4px solid #4f46e5;
+            border-left: 4px solid #1A76D1;
             padding: 15px;
             margin: 15px 0;
         }
@@ -63,13 +63,13 @@
 <body>
     <div class="email-container">
         <div class="header">
-            <img src="https://ik.imagekit.io/smartcarelogo/smartcare-logo.png?updatedAt=1750880603700" alt="SmartCare Hospital">
+            <img src="{{ logo_url }}" alt="Gifted Hands Clinic logo">
         </div>
 
         <div class="content">
             <p>Dear {{ inquiry.name }},</p>
 
-            <p>Thank you for contacting SmartCare Hospital. Here is our response to your inquiry:</p>
+            <p>Thank you for contacting Gifted Hands Clinic. Here is our response to your inquiry:</p>
 
             <div class="inquiry-box">
                 <strong>Your Question:</strong> {% if inquiry.subject %}{{ inquiry.subject }}{% else %}{{ inquiry.get_department_display }} Appointment{% endif %}<br>
@@ -83,12 +83,12 @@
 
             <p>Best regards,<br>
             {{ replied_by_name }}<br>
-            SmartCare Hospital</p>
+            Gifted Hands Clinic</p>
         </div>
 
         <div class="footer">
-            📧 smart.care.2025.01@gmail.com | for emergency contact 📞 +1 (555) 123-4567<br>
-            🏥 Address: 123 Healthcare Avenue, Medical District | 🌐 Website: www.smartcare-hospital.com
+            📞 <a href="tel:+256779316478">0779316478</a><br>
+            📍 Kulambiro Ring Road, Kampala
                 
         </div>
     </div>

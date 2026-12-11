@@ -47,4 +47,7 @@ class CustomUserAdmin(UserAdmin):
 
 
 # Register the custom admin interface
-admin.site.register(User, CustomUserAdmin) 
+admin.site.register(User, CustomUserAdmin)
+admin.site.site_header = 'Gifted Hands Clinic administration'
+admin.site.site_title = 'Gifted Hands Clinic admin'
+admin.site.index_title = 'Clinic administration'

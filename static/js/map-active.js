@@ -28,7 +28,7 @@ $(document).ready(function(){
 		verticalAlign: 'bottom',
 		horizontalAlign: 'left',
 		backgroundColor: '#efece0',
-		title: 'SAL Education - Smart Care Hospital'
+		title: 'Gifted Hands Clinic'
 	});
 
 	var styles = [

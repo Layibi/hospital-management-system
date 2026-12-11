@@ -1,4 +1,4 @@
-# Hospital Management System - SmartCare
+# Hospital Management System - Gifted Hands Clinic
 
 A modular **Django 4.2** Hospital Management System for a multi-specialty
 hospital. It manages patients, appointments, admissions & beds, an in-house

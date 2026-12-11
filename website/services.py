@@ -44,7 +44,9 @@ Read the full post at: {settings.SITE_URL}/blog/{blog_post.slug}/
 To unsubscribe from these notifications, please contact us.
 
 Best regards,
-Smart Care Hospital Team
+Gifted Hands Clinic Team
+Phone: 0779316478
+Location: Kulambiro Ring Road, Kampala
             """
             
             send_mail(

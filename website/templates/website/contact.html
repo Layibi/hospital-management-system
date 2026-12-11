@@ -11,10 +11,10 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 		
 		<!-- Title -->
-        <title>Smart Care</title>
+        <title>Gifted Hands Clinic</title>
 		
 		<!-- Favicon -->
-        <link rel="icon" href="{% static 'img/favicon.png' %}">
+        <link rel="icon" href="{% static 'images/gifted-hands-logo.png' %}" type="image/png">
 		
 		<!-- Google Fonts -->
 		<link href="https://fonts.googleapis.com/css?family=Poppins:200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i&display=swap" rel="stylesheet">
@@ -159,8 +159,8 @@
 						<div class="col-lg-6 col-md-7 col-12">
 							<!-- Top Contact -->
 							<ul class="top-contact">
-								<li><i class="fa fa-phone"></i>+91 1234 56789</li>
-								<li><i class="fa fa-envelope"></i>support@smartcare.com</li>
+								<li><i class="fa fa-phone"></i><a href="tel:+256779316478">0779316478</a></li>
+								<li><i class="fa fa-map-marker"></i>Kulambiro Ring Road, Kampala</li>
 							</ul>
 							<!-- End Top Contact -->
 						</div>
@@ -176,7 +176,7 @@
 							<div class="col-lg-3 col-md-3 col-12">
 								<!-- Start Logo -->
 								<div class="logo" style="margin-top:0px;">
-									<a href="{% url 'website:index' %}"><img src="{% static 'img/logo.png' %}" alt="#"></a>
+									<a href="{% url 'website:index' %}"><img src="{% static 'images/gifted-hands-logo.webp' %}" alt="Gifted Hands Clinic logo" style="width: 80px; height: 80px; object-fit: contain; background: #fff; border-radius: 6px;"></a>
 								</div>
 								<!-- End Logo -->
 								<!-- Mobile Login Button -->
@@ -320,8 +320,8 @@
 							<div class="single-info">
 								<i class="icofont icofont-ui-call"></i>
 								<div class="content">
-									<h3>+(91) 1234 56789</h3>
-									<p>info@smartcare.com</p>
+									<h3><a href="tel:+256779316478">0779316478</a></h3>
+									<p>Call us for appointments and enquiries</p>
 								</div>
 							</div>
 						</div>
@@ -331,8 +331,8 @@
 							<div class="single-info">
 								<i class="icofont-google-map"></i>
 								<div class="content">
-									<h3>SAL Engineering And Technical Institute</h3>
-									<p>Class Room, 41, Sola, Ahmedabad, Gujarat 380060</p>
+									<h3>Gifted Hands Clinic</h3>
+									<p>Kulambiro Ring Road, Kampala</p>
 								</div>
 							</div>
 						</div>
@@ -406,7 +406,7 @@
 				<div class="col-lg-3 col-md-6 col-12">
 					<div class="single-footer">
 						<h2>Newsletter</h2>
-						<p>Stay connected with Smart Care! Subscribe to receive health updates, wellness tips, and important announcements.</p>
+						<p>Stay connected with Gifted Hands Clinic for health updates, wellness tips, and important announcements.</p>
 						<form action="#" method="get" target="_blank" class="newsletter-inner">
 							<input name="email" placeholder="Enter your email" class="common-input" onfocus="this.placeholder = ''"
 								onblur="this.placeholder = 'Enter your email'" required="" type="email">
@@ -424,7 +424,7 @@
 			<div class="row">
 				<div class="col-lg-12 col-md-12 col-12">
 					<div class="copyright-content">
-						<p>© Copyright 2024  |  All Rights Reserved by smartcare</a> </p>
+						<p>© Copyright {% now "Y" %} | All Rights Reserved by Gifted Hands Clinic</p>
 					</div>
 				</div>
 			</div>
@@ -475,7 +475,7 @@
 			document.addEventListener('DOMContentLoaded', function() {
 				const mapContainer = document.getElementById('myMap');
 				if (mapContainer) {
-					mapContainer.innerHTML = '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3671.9!2d72.5290!3d23.0732!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x395e9d456677c6dd%3A0x8c4e8b6c1234abcd!2sSAL%20Engineering%20And%20Technical%20Institute%2C%20Class%20Room%2C%2041%2C%20Sola%2C%20Ahmedabad%2C%20Gujarat%20380060!5e0!3m2!1sen!2sin!4v1703589234567!5m2!1sen!2sin" width="100%" height="100%" style="border:0; border-radius: 8px; display: block;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>';
+					mapContainer.innerHTML = '<iframe title="Gifted Hands Clinic location" src="https://maps.google.com/maps?q=Kulambiro%20Ring%20Road%2C%20Kampala&z=15&output=embed" width="100%" height="100%" style="border:0; border-radius: 8px; display: block;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>';
 					
 					// Ensure the map container takes full height
 					mapContainer.style.height = '100%';
@@ -489,4 +489,4 @@
 		<!-- Main JS -->
         <script src="{% static 'js/main.js' %}"></script>
     </body>
-</html> 
+</html>

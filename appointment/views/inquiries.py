@@ -12,6 +12,7 @@ import logging
 from django.core.paginator import Paginator
 from django.core.mail import send_mail, EmailMultiAlternatives
 from django.template.loader import render_to_string
+from django.templatetags.static import static
 from django.conf import settings
 
 from appointment.models import Appointment, DoctorAvailability, DoctorLeaveRequest
@@ -120,6 +121,7 @@ def appointment_inquiry_detail(request, inquiry_id):
                             'inquiry': inquiry,
                             'reply_message': reply_message,
                             'replied_by_name': request.user.get_full_name() or request.user.username,
+                            'logo_url': request.build_absolute_uri(static('images/gifted-hands-logo.png')),
                         }
                         
                         # Render the HTML email template
@@ -128,7 +130,7 @@ def appointment_inquiry_detail(request, inquiry_id):
                         # Create plain text version
                         text_content = f"""Dear {inquiry.name},
 
-Thank you for contacting SmartCare Hospital. We have received your inquiry and are pleased to provide you with the following response:
+Thank you for contacting Gifted Hands Clinic. We have received your inquiry and are pleased to provide you with the following response:
 
 Your Inquiry:
 Subject: {inquiry.get_department_display()} Appointment Request
@@ -141,13 +143,13 @@ If you have any additional questions or need further assistance, please don't he
 
 Best regards,
 {request.user.get_full_name() or request.user.username}
-SmartCare Hospital Reception Team
+Gifted Hands Clinic Reception Team
 
 Contact Information:
-Email: smart.care.2025.01@gmail.com
-Phone: +1 (555) 123-4567
+Phone: 0779316478
+Address: Kulambiro Ring Road, Kampala
 
-This is an automated response from SmartCare Hospital. For urgent medical matters, please contact our emergency services immediately."""
+This is an automated response from Gifted Hands Clinic. For urgent medical matters, please contact our emergency services immediately."""
                         
                         # Create and send the email
                         subject = f"Re: Your Appointment Inquiry - {inquiry.get_department_display()}"
@@ -241,6 +243,7 @@ def contact_inquiry_detail(request, inquiry_id):
                             'inquiry': inquiry,
                             'reply_message': reply_message,
                             'replied_by_name': request.user.get_full_name() or request.user.username,
+                            'logo_url': request.build_absolute_uri(static('images/gifted-hands-logo.png')),
                         }
                         
                         # Render the HTML email template
@@ -249,7 +252,7 @@ def contact_inquiry_detail(request, inquiry_id):
                         # Create plain text version
                         text_content = f"""Dear {inquiry.name},
 
-Thank you for contacting SmartCare Hospital. We have received your inquiry and are pleased to provide you with the following response:
+Thank you for contacting Gifted Hands Clinic. We have received your inquiry and are pleased to provide you with the following response:
 
 Your Inquiry:
 Subject: {inquiry.subject}
@@ -262,13 +265,13 @@ If you have any additional questions or need further assistance, please don't he
 
 Best regards,
 {request.user.get_full_name() or request.user.username}
-SmartCare Hospital Reception Team
+Gifted Hands Clinic Reception Team
 
 Contact Information:
-Email: smart.care.2025.01@gmail.com
-Phone: +1 (555) 123-4567
+Phone: 0779316478
+Address: Kulambiro Ring Road, Kampala
 
-This is an automated response from SmartCare Hospital. For urgent medical matters, please contact our emergency services immediately."""
+This is an automated response from Gifted Hands Clinic. For urgent medical matters, please contact our emergency services immediately."""
                         
                         # Create and send the email
                         subject = f"Re: {inquiry.subject}"

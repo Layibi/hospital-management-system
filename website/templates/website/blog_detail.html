@@ -1,7 +1,7 @@
 {% extends 'website/base.html' %}
 {% load static %}
 
-{% block title %}{{ blog_post.title }} - Smart Care Hospital{% endblock %}
+{% block title %}{{ blog_post.title }} - Gifted Hands Clinic{% endblock %}
 {% block meta_description %}{{ blog_post.meta_description|default:blog_post.excerpt|default:blog_post.content|truncatewords:25 }}{% endblock %}
 
 {% block extra_css %}
@@ -786,4 +786,4 @@
 			window.currentCommentEmail = null;
 		}
 		</script>
-{% endblock %} 
+{% endblock %}

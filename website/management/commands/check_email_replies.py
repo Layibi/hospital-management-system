@@ -360,7 +360,7 @@ class Command(BaseCommand):
         
         # Check if this email is hospital-related
         hospital_keywords = [
-            'appointment', 'smartcare', 'hospital', 'medical', 'doctor', 
+            'appointment', 'gifted hands', 'giftedhands', 'smartcare', 'hospital', 'medical', 'doctor',
             'patient', 'inquiry', 'health', 'clinic', 'medicine', 'treatment'
         ]
         
@@ -406,7 +406,7 @@ class Command(BaseCommand):
             pass
         
         # Look for hospital keywords in subject (quick check)
-        hospital_keywords = ['appointment', 'doctor', 'hospital', 'medical', 'smartcare']
+        hospital_keywords = ['appointment', 'doctor', 'hospital', 'medical', 'gifted hands', 'giftedhands', 'smartcare']
         return any(keyword in subject.lower() for keyword in hospital_keywords)
     
     def find_matching_contact_inquiry(self, sender_email, subject, body):

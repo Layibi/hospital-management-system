@@ -259,10 +259,9 @@
     <div class="confidential-stamp">CONFIDENTIAL</div>
     
     <div class="header">
-        {% load static %}
-        <img src="{% static 'images/smartcare-logo.png' %}" alt="Smart Care Logo" style="max-width: 200px; margin: 0 auto;">
+        <img src="{{ clinic_logo_uri }}" alt="Gifted Hands Clinic logo" style="max-width: 200px; margin: 0 auto;">
         <div class="hospital-info">
-            123 Medical Center Drive, Healthville | Phone: (123) 456-7890 | Email: info@smartcare.com
+            Kulambiro Ring Road, Kampala | Phone: 0779316478
         </div>
     </div>
     
@@ -455,7 +454,7 @@
     </div>
     
     <div class="footer">
-        <p>This is an official medical record from HMS Hospital. Please keep this document for your records.</p>
+        <p>This is an official medical record from Gifted Hands Clinic. Please keep this document for your records.</p>
         <p>This document contains confidential information. Unauthorized disclosure is prohibited by law.</p>
         <p>Report generated on: {{ record.report_date|date:"F d, Y H:i" }}</p>
     </div>

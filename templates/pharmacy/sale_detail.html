@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Sale Details | HMS{% endblock %}
+{% block title %}Sale Details | Gifted Hands Clinic{% endblock %}
 
 {% block extra_head %}
 {% if print_mode %}
@@ -50,9 +50,10 @@
     {% if print_mode %}
     <div class="row print-only mb-4">
         <div class="col-12 text-center">
-            <h2>HMS Pharmacy</h2>
-            <p>123 Medical Center Blvd, Medical City</p>
-            <p>Phone: (123) 456-7890 | Email: pharmacy@hms.com</p>
+            <img src="{% static 'images/gifted-hands-logo.webp' %}" alt="Gifted Hands Clinic logo" style="max-width: 90px; max-height: 90px; object-fit: contain;">
+            <h2>Gifted Hands Clinic - Pharmacy</h2>
+            <p>Kulambiro Ring Road, Kampala</p>
+            <p>Phone: 0779316478</p>
             <hr>
             <h4>SALE RECEIPT</h4>
         </div>

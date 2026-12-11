@@ -143,7 +143,12 @@ def medical_record_pdf(request, record_id):
     record = get_object_or_404(MedicalRecord, id=record_id)
     
     # Prepare context for PDF template
-    context = {'record': record}
+    context = {
+        'record': record,
+        'clinic_logo_uri': (
+            settings.BASE_DIR / 'static' / 'images' / 'gifted-hands-logo.png'
+        ).as_uri(),
+    }
     
     # Render the template
     template = get_template('patient/medical_record_pdf.html')

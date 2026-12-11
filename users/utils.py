@@ -27,8 +27,7 @@ def send_otp_email(user, otp):
     # Ensure otp is a string 
     otp_str = str(otp)
     
-    # Use the hosted image URL from ImageKit
-    logo_url = "https://ik.imagekit.io/smartcarelogo/smartcare-logo.png?updatedAt=1750880603700"
+    logo_cid = "gifted-hands-clinic-logo"
     
     # HTML email content with hosted image URL
     html_content = f"""
@@ -130,7 +129,7 @@ def send_otp_email(user, otp):
         <div class="container">
             <div class="header">
                 <div class="logo">
-                    <img src="{logo_url}" alt="Smart Care Logo" class="logo-img">
+                    <img src="cid:{logo_cid}" alt="Gifted Hands Clinic logo" class="logo-img">
                 </div>
             </div>
             
@@ -145,14 +144,15 @@ def send_otp_email(user, otp):
                 <p>This OTP is valid for 2 minutes.</p>
                 
                 <div class="additional-message">
-                    <p>Thank you for using Smart Care Hospital Management System. We are committed to providing you with secure and reliable healthcare services.</p>
+                    <p>Thank you for using Gifted Hands Clinic. We are committed to providing you with secure and reliable healthcare services.</p>
                     <p>For security reasons, please do not share this OTP with anyone.</p>
                 </div>
             </div>
             
             <div class="footer">
                 <p>If you didn't request this password change, please ignore this email.</p>
-                <p>&copy; {timezone.now().year} Smart Care - Hospital Management System</p>
+                <p>0779316478 | Kulambiro Ring Road, Kampala</p>
+                <p>&copy; {timezone.now().year} Gifted Hands Clinic</p>
             </div>
         </div>
     </body>
@@ -161,7 +161,7 @@ def send_otp_email(user, otp):
     
     # Plain text version of the email
     plain_text = f"""
-    SMART CARE - Hospital Management System
+    Gifted Hands Clinic
 
     OTP for changing password
     
@@ -169,11 +169,14 @@ def send_otp_email(user, otp):
     
     This OTP is valid for 2 minutes.
     
-    Thank you for using Smart Care Hospital Management System. We are committed to providing you with secure and reliable healthcare services.
+    Thank you for using Gifted Hands Clinic. We are committed to providing you with secure and reliable healthcare services.
     
     For security reasons, please do not share this OTP with anyone.
     
     If you didn't request this password change, please ignore this email.
+
+    Contact: 0779316478
+    Address: Kulambiro Ring Road, Kampala
     """
     
     try:
@@ -185,6 +188,12 @@ def send_otp_email(user, otp):
             recipient_list
         )
         email.attach_alternative(html_content, "text/html")
+        logo_path = os.path.join(settings.BASE_DIR, 'static', 'images', 'gifted-hands-logo.png')
+        with open(logo_path, 'rb') as logo_file:
+            logo_image = MIMEImage(logo_file.read(), _subtype='png')
+        logo_image.add_header('Content-ID', f'<{logo_cid}>')
+        logo_image.add_header('Content-Disposition', 'inline', filename='gifted-hands-logo.png')
+        email.attach(logo_image)
         
         # Send the email
         email.send(fail_silently=False)
