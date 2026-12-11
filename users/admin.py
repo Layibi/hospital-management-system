@@ -34,10 +34,15 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('username', 'email', 'password1', 'password2', 'first_name', 'last_name', 
-                      'role', 'phone_number', 'address', 'profile_picture', 'specialization', 
-                      'qualification', 'is_active', 'is_staff')}
-        ),
+            'fields': (
+                'username', 'email', 'password1', 'password2', 'first_name',
+                'last_name', 'role', 'phone_number', 'address', 'profile_picture',
+                'qualification', 'years_of_experience', 'specialization',
+                'doctor_license_number', 'is_available', 'nurse_license_number',
+                'nursing_specialty', 'is_head_nurse', 'pharmacist_license_number',
+                'pharmacy_certification', 'is_active', 'is_staff',
+            ),
+        }),
     )
 
 

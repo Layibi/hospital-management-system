@@ -25,22 +25,25 @@ class UserRegistrationForm(UserCreationForm):
         for field_name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-control'
             
-        # Set the choices for specialization
-        self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
-        self.fields['specialization'].widget.attrs['class'] = 'form-select'
+        if 'specialization' in self.fields:
+            self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
+            self.fields['specialization'].widget.attrs['class'] = 'form-select'
 
         # Conditionally show role-specific fields
         doctor_fields = ['specialization', 'doctor_license_number', 'is_available']
         for field_name in doctor_fields:
-            self.fields[field_name].widget.attrs['data-role-dependent'] = 'DOCTOR'
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'DOCTOR'
 
         nurse_fields = ['nurse_license_number', 'nursing_specialty', 'is_head_nurse']
         for field_name in nurse_fields:
-            self.fields[field_name].widget.attrs['data-role-dependent'] = 'NURSE'
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'NURSE'
 
         pharmacist_fields = ['pharmacist_license_number', 'pharmacy_certification']
         for field_name in pharmacist_fields:
-            self.fields[field_name].widget.attrs['data-role-dependent'] = 'PHARMACIST'
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'PHARMACIST'
 
 
 class UserUpdateForm(forms.ModelForm):
@@ -62,18 +65,18 @@ class UserUpdateForm(forms.ModelForm):
         for field_name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-control'
             
-        # Make username read-only since it shouldn't be changed easily
-        self.fields['username'].widget.attrs['readonly'] = True
+        if 'username' in self.fields:
+            self.fields['username'].widget.attrs['readonly'] = True
         
-        # Set the choices for specialization
-        self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
-        self.fields['specialization'].widget.attrs['class'] = 'form-select'
+        if 'specialization' in self.fields:
+            self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
+            self.fields['specialization'].widget.attrs['class'] = 'form-select'
         
-        # Set checkbox widget for is_available
-        self.fields['is_available'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
+        if 'is_available' in self.fields:
+            self.fields['is_available'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
         
-        # Ensure the profile picture field has the proper ID
-        self.fields['profile_picture'].widget.attrs.update({'id': 'id_profile_picture'})
+        if 'profile_picture' in self.fields:
+            self.fields['profile_picture'].widget.attrs.update({'id': 'id_profile_picture'})
         
         # Hide fields based on user role
         if self.instance and self.instance.pk:
@@ -81,19 +84,22 @@ class UserUpdateForm(forms.ModelForm):
             if self.instance.role != User.DOCTOR:
                 doctor_fields = ['specialization', 'doctor_license_number', 'is_available']
                 for field_name in doctor_fields:
-                    self.fields[field_name].widget = forms.HiddenInput()
+                    if field_name in self.fields:
+                        self.fields[field_name].widget = forms.HiddenInput()
             
             # Hide nurse-specific fields for non-nurses
             if self.instance.role != User.NURSE:
                 nurse_fields = ['nurse_license_number', 'nursing_specialty']
                 for field_name in nurse_fields:
-                    self.fields[field_name].widget = forms.HiddenInput()
+                    if field_name in self.fields:
+                        self.fields[field_name].widget = forms.HiddenInput()
             
             # Hide pharmacist-specific fields for non-pharmacists
             if self.instance.role != User.PHARMACIST:
                 pharmacist_fields = ['pharmacist_license_number', 'pharmacy_certification']
                 for field_name in pharmacist_fields:
-                    self.fields[field_name].widget = forms.HiddenInput()
+                    if field_name in self.fields:
+                        self.fields[field_name].widget = forms.HiddenInput()
     
     def save(self, commit=True):
         """Override save to handle profile picture properly"""
@@ -148,28 +154,33 @@ class AdminUserUpdateForm(UserChangeForm):
                                   'is_staff', 'is_superuser', 'is_available', 'assigned_floors']:
                 field.widget.attrs['class'] = 'form-control'
                 
-        # Set the choices for specialization
-        self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
-        self.fields['specialization'].widget.attrs['class'] = 'form-select'
+        if 'specialization' in self.fields:
+            self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
+            self.fields['specialization'].widget.attrs['class'] = 'form-select'
         
-        # Set checkbox widget for is_available
-        self.fields['is_available'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
+        if 'is_available' in self.fields:
+            self.fields['is_available'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
         
         # Set checkbox widgets for boolean fields
         for field_name in ['is_active', 'is_staff', 'is_superuser']:
-            self.fields[field_name].widget.attrs['class'] = 'form-check-input'
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['class'] = 'form-check-input'
             
         # Conditionally show specialization and qualification fields based on role
-        self.fields['specialization'].widget.attrs['data-role-dependent'] = 'DOCTOR'
-        self.fields['doctor_license_number'].widget.attrs['data-role-dependent'] = 'DOCTOR'
-        self.fields['is_available'].widget.attrs['data-role-dependent'] = 'DOCTOR'
+        doctor_fields = ['specialization', 'doctor_license_number', 'is_available']
+        for field_name in doctor_fields:
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'DOCTOR'
         
-        self.fields['nurse_license_number'].widget.attrs['data-role-dependent'] = 'NURSE'
-        self.fields['nursing_specialty'].widget.attrs['data-role-dependent'] = 'NURSE'
-        self.fields['assigned_floors'].widget.attrs['data-role-dependent'] = 'NURSE'
+        nurse_fields = ['nurse_license_number', 'nursing_specialty', 'assigned_floors']
+        for field_name in nurse_fields:
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'NURSE'
         
-        self.fields['pharmacist_license_number'].widget.attrs['data-role-dependent'] = 'PHARMACIST'
-        self.fields['pharmacy_certification'].widget.attrs['data-role-dependent'] = 'PHARMACIST'
+        pharmacist_fields = ['pharmacist_license_number', 'pharmacy_certification']
+        for field_name in pharmacist_fields:
+            if field_name in self.fields:
+                self.fields[field_name].widget.attrs['data-role-dependent'] = 'PHARMACIST'
         
         # Initialize assigned floors for existing nurses
         if self.instance and self.instance.pk and self.instance.role == User.NURSE:
