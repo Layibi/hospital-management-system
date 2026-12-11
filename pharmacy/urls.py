@@ -16,6 +16,14 @@ urlpatterns = [
     path('suppliers/', views.supplier_list, name='supplier_list'),
     path('suppliers/add/', views.add_supplier, name='add_supplier'),
     path('suppliers/<int:pk>/edit/', views.edit_supplier, name='edit_supplier'),
+
+    # Medicine catalog management
+    path('categories/', views.medicine_category_list, name='medicine_category_list'),
+    path('categories/add/', views.add_medicine_category, name='add_medicine_category'),
+    path('categories/<int:pk>/edit/', views.edit_medicine_category, name='edit_medicine_category'),
+    path('manufacturers/', views.manufacturer_list, name='manufacturer_list'),
+    path('manufacturers/add/', views.add_manufacturer, name='add_manufacturer'),
+    path('manufacturers/<int:pk>/edit/', views.edit_manufacturer, name='edit_manufacturer'),
     
     # Purchase management
     path('purchases/', views.purchase_list, name='purchase_list'),

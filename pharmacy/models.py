@@ -32,6 +32,21 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+class Manufacturer(models.Model):
+    """Pharmaceutical manufacturer used by medicine inventory."""
+    name = models.CharField(max_length=150, unique=True)
+    country = models.CharField(max_length=100, blank=True)
+    website = models.URLField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
 class Supplier(models.Model):
     """Supplier model for inventory items"""
     name = models.CharField(max_length=100)
@@ -67,7 +82,13 @@ class MedicineItem(models.Model):
     reorder_level = models.PositiveIntegerField(default=10)
     dosage_form = models.CharField(max_length=50, blank=True, null=True)  # e.g., tablet, capsule, liquid
     strength = models.CharField(max_length=50, blank=True, null=True)  # e.g., 500mg, 50ml
-    manufacturer = models.CharField(max_length=100, blank=True, null=True)
+    manufacturer = models.ForeignKey(
+        Manufacturer,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='medicines',
+    )
     requires_prescription = models.BooleanField(default=False)
     expiry_date = models.DateField(blank=True, null=True)
     batch_number = models.CharField(max_length=50, blank=True, null=True)

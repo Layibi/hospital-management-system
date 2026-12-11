@@ -104,7 +104,7 @@ def add_sale(request):
             'reorder_level': medicine.reorder_level,
             'dosage_form': medicine.dosage_form,
             'strength': medicine.strength,
-            'manufacturer': medicine.manufacturer,
+            'manufacturer': medicine.manufacturer.name if medicine.manufacturer else '',
             'requires_prescription': medicine.requires_prescription,
         })
     

@@ -37,9 +37,17 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Medicine Inventory</h2>
 {% if user.is_pharmacist or user.role == 'ADMIN' %}
-        <a href="{% url 'add_medicine' %}" class="btn btn-primary">
-            <i class="bi bi-plus-circle me-2"></i> Add New Medicine
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'medicine_category_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-tags me-2"></i> Categories
+            </a>
+            <a href="{% url 'manufacturer_list' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-building me-2"></i> Manufacturers
+            </a>
+            <a href="{% url 'add_medicine' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-2"></i> Add New Medicine
+            </a>
+        </div>
 {% endif %}
     </div>
 
@@ -135,36 +143,8 @@
                             <td>{{ medicine.category.name }}</td>
                             <td>
                                 <div>{{ medicine.manufacturer }}</div>
-                                {% if medicine.manufacturer == 'Pfizer' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Johnson & Johnson' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Roche' %} <div class="small text-muted">Switzerland</div>
-                                {% elif medicine.manufacturer == 'Novartis' %} <div class="small text-muted">Switzerland</div>
-                                {% elif medicine.manufacturer == 'Merck & Co.' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'GlaxoSmithKline' %} <div class="small text-muted">UK</div>
-                                {% elif medicine.manufacturer == 'Sanofi' %} <div class="small text-muted">France</div>
-                                {% elif medicine.manufacturer == 'Gilead Sciences' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'AstraZeneca' %} <div class="small text-muted">UK</div>
-                                {% elif medicine.manufacturer == 'AbbVie' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Bayer' %} <div class="small text-muted">Germany</div>
-                                {% elif medicine.manufacturer == 'Eli Lilly' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Bristol-Myers Squibb' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Amgen' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Boehringer Ingelheim' %} <div class="small text-muted">Germany</div>
-                                {% elif medicine.manufacturer == 'Teva Pharmaceutical' %} <div class="small text-muted">Israel</div>
-                                {% elif medicine.manufacturer == 'Novo Nordisk' %} <div class="small text-muted">Denmark</div>
-                                {% elif medicine.manufacturer == 'Takeda Pharmaceutical' %} <div class="small text-muted">Japan</div>
-                                {% elif medicine.manufacturer == 'Biogen' %} <div class="small text-muted">USA</div>
-                                {% elif medicine.manufacturer == 'Allergan' %} <div class="small text-muted">Ireland</div>
-                                {% elif medicine.manufacturer == 'Sun Pharmaceutical' %} <div class="small text-muted">India</div>
-                                {% elif medicine.manufacturer == 'Cipla' %} <div class="small text-muted">India</div>
-                                {% elif medicine.manufacturer == 'Lupin Limited' %} <div class="small text-muted">India</div>
-                                {% elif medicine.manufacturer == 'Dr. Reddy\'s Laboratories' %} <div class="small text-muted">India</div>
-                                {% elif medicine.manufacturer == 'Astellas Pharma' %} <div class="small text-muted">Japan</div>
-                                {% elif medicine.manufacturer == 'Eisai' %} <div class="small text-muted">Japan</div>
-                                {% elif medicine.manufacturer == 'Daiichi Sankyo' %} <div class="small text-muted">Japan</div>
-                                {% elif medicine.manufacturer == 'CSL Limited' %} <div class="small text-muted">Australia</div>
-                                {% elif medicine.manufacturer == 'Grifols' %} <div class="small text-muted">Spain</div>
-                                {% elif medicine.manufacturer == 'Regeneron Pharmaceuticals' %} <div class="small text-muted">USA</div>
+                                {% if medicine.manufacturer.country %}
+                                <div class="small text-muted">{{ medicine.manufacturer.country }}</div>
                                 {% endif %}
                             </td>
                             <td>
@@ -174,7 +154,7 @@
                             <td class="{% if medicine.is_low_stock %}text-warning fw-bold{% endif %}">
                                 {{ medicine.stock_quantity }}
                             </td>
-                            <td>${{ medicine.selling_price }}</td>
+                            <td>UGX {{ medicine.selling_price }}</td>
                             <td>
                                 {% if medicine.expiry_date %}
                                 <span class="{% if medicine.is_expired %}text-danger fw-bold{% endif %}">

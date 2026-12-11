@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Manufacturers{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Manufacturers</h2>
+        <div class="d-flex gap-2">
+            <a href="{% url 'medicine_category_list' %}" class="btn btn-outline-secondary">Categories</a>
+            <a href="{% url 'add_manufacturer' %}" class="btn btn-primary">Add Manufacturer</a>
+        </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="card shadow">
+        <div class="card-body">
+            <form method="get" class="input-group mb-3">
+                <input type="search" class="form-control" name="search" value="{{ search_query }}" placeholder="Search manufacturers">
+                <button class="btn btn-outline-primary" type="submit">Search</button>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr><th>Name</th><th>Country</th><th>Website</th><th>Status</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for manufacturer in page_obj %}
+                        <tr>
+                            <td>{{ manufacturer.name }}</td>
+                            <td>{{ manufacturer.country|default:"-" }}</td>
+                            <td>{% if manufacturer.website %}<a href="{{ manufacturer.website }}" target="_blank" rel="noopener noreferrer">{{ manufacturer.website }}</a>{% else %}-{% endif %}</td>
+                            <td>{% if manufacturer.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+                            <td class="text-end">
+                                <a href="{% url 'edit_manufacturer' manufacturer.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No manufacturers yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

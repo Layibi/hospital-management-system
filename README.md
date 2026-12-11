@@ -103,7 +103,12 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DB_NAME
 python manage.py migrate
 ```
 
-### 5. (Optional) Seed demo data
+### 5. Seed pharmacy catalog defaults
+```bash
+python manage.py seed_pharmacy_defaults
+```
+
+### 6. (Optional) Seed demo data
 Utility scripts live in `setup/` - run from the project root:
 ```bash
 python setup/data_import.py

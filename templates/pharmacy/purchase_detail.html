@@ -94,23 +94,23 @@
                                     <td>{{ item.batch_number|default:"-" }}</td>
                                     <td>{{ item.expiry_date|date:"M d, Y" }}</td>
                                     <td>{{ item.quantity }}</td>
-                                    <td>${{ item.unit_price }}</td>
-                                    <td>${{ item.subtotal }}</td>
+                                    <td>UGX {{ item.unit_price }}</td>
+                                    <td>UGX {{ item.subtotal }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Total Amount:</strong></td>
-                                    <td>${{ purchase.total_amount }}</td>
+                                    <td>UGX {{ purchase.total_amount }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Discount:</strong></td>
-                                    <td>${{ purchase.discount|default:"0.00" }}</td>
+                                    <td>UGX {{ purchase.discount|default:"0.00" }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Final Amount:</strong></td>
-                                    <td>${{ purchase.final_amount }}</td>
+                                    <td>UGX {{ purchase.final_amount }}</td>
                                 </tr>
                             </tfoot>
                         </table>

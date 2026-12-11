@@ -150,20 +150,20 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between mb-3">
                         <span>Subtotal:</span>
-                        <span id="subtotal">$0.00</span>
+                        <span id="subtotal">UGX 0.00</span>
                     </div>
                     
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <label for="discount" class="form-label mb-0">Discount:</label>
                         <div class="input-group" style="width: 120px;">
-                            <span class="input-group-text">$</span>
+                            <span class="input-group-text">UGX</span>
                             <input type="number" class="form-control" id="discount" name="discount" value="0" min="0" step="0.01">
                         </div>
                     </div>
                     
                     <div class="d-flex justify-content-between mb-3">
                         <span>Tax (5%):</span>
-                        <span id="tax">$0.00</span>
+                        <span id="tax">UGX 0.00</span>
                         <input type="hidden" name="tax" id="tax-input" value="0">
                     </div>
                     
@@ -171,7 +171,7 @@
                     
                     <div class="d-flex justify-content-between mb-4">
                         <span class="fw-bold">Total:</span>
-                        <span class="fw-bold fs-5" id="total">$0.00</span>
+                        <span class="fw-bold fs-5" id="total">UGX 0.00</span>
                     </div>
                     
                     <div class="mb-3">
@@ -205,7 +205,7 @@
                 <h6 class="card-title medicine-name">Medicine Name</h6>
                 <p class="card-text text-muted small medicine-generic-name">Generic Name</p>
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="fw-bold medicine-price">$0.00</span>
+                    <span class="fw-bold medicine-price">UGX 0.00</span>
                     <span class="badge bg-info medicine-stock">Stock: 0</span>
                 </div>
                 <div class="d-grid">
@@ -235,7 +235,7 @@
                 <div class="mb-2">
                     <label class="form-label small">Unit Price</label>
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text">$</span>
+                        <span class="input-group-text">UGX</span>
                         <input type="number" name="unit_price[]" class="form-control unit-price" readonly>
                     </div>
                 </div>
@@ -250,7 +250,7 @@
                 <div class="mb-2">
                     <label class="form-label small">Subtotal</label>
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text">$</span>
+                        <span class="input-group-text">UGX</span>
                         <input type="text" class="form-control item-subtotal" readonly>
                     </div>
                 </div>
@@ -267,7 +267,7 @@
                 <div class="mb-2">
                     <label class="form-label small">Discount</label>
                     <div class="input-group input-group-sm">
-                        <span class="input-group-text">$</span>
+                        <span class="input-group-text">UGX</span>
                         <input type="number" name="item_discount[]" class="form-control item-discount" min="0" value="0" step="0.01">
                     </div>
                 </div>
@@ -282,7 +282,7 @@
         <div class="card h-100">
             <div class="card-body p-2 text-center">
                 <p class="card-title mb-1 small fw-bold recently-viewed-name">Medicine Name</p>
-                <p class="card-text mb-2 fs-6 recently-viewed-price">$0.00</p>
+                <p class="card-text mb-2 fs-6 recently-viewed-price">UGX 0.00</p>
                 <button class="btn btn-sm btn-outline-primary w-100 add-to-cart-btn">
                     <i class="bi bi-cart-plus"></i>
                 </button>
@@ -513,7 +513,7 @@
                 const strengthText = medicine.strength ? ` - ${medicine.strength}` : '';
                 medicineCard.querySelector('.medicine-generic-name').textContent = `${genericText}${strengthText}`;
                 
-                medicineCard.querySelector('.medicine-price').textContent = `$${medicine.selling_price}`;
+                medicineCard.querySelector('.medicine-price').textContent = `UGX ${medicine.selling_price}`;
                 
                 const stockSpan = medicineCard.querySelector('.medicine-stock');
                 stockSpan.textContent = `Stock: ${medicine.stock_quantity}`;
@@ -696,7 +696,7 @@
                 const recentlyViewedItem = recentlyViewedTemplate.content.cloneNode(true);
                 
                 recentlyViewedItem.querySelector('.recently-viewed-name').textContent = item.name;
-                recentlyViewedItem.querySelector('.recently-viewed-price').textContent = `$${item.price}`;
+                recentlyViewedItem.querySelector('.recently-viewed-price').textContent = `UGX ${item.price}`;
                 
                 const addBtn = recentlyViewedItem.querySelector('.add-to-cart-btn');
                 
@@ -735,10 +735,10 @@
             const total = subtotalAfterDiscount + tax;
             
             // Update the display
-            document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
-            document.getElementById('tax').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('subtotal').textContent = `UGX ${subtotal.toFixed(2)}`;
+            document.getElementById('tax').textContent = `UGX ${tax.toFixed(2)}`;
             document.getElementById('tax-input').value = tax.toFixed(2);
-            document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+            document.getElementById('total').textContent = `UGX ${total.toFixed(2)}`;
         }
         
         // Update order total when discount changes

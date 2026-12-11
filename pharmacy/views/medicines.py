@@ -5,7 +5,7 @@ from django.utils import timezone
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum, F, Count
 from pharmacy.models import (
-    Category, Supplier, MedicineItem, InventoryItem, 
+    Category, Manufacturer, Supplier, MedicineItem, InventoryItem,
     Purchase, PurchaseItem, Sale, SaleItem
 )
 from patient.models import MedicalRecord
@@ -85,25 +85,26 @@ def add_medicine(request):
         description = request.POST.get('description')
         category_id = request.POST.get('category')
         supplier_id = request.POST.get('supplier')
+        manufacturer_id = request.POST.get('manufacturer')
         purchase_price = request.POST.get('purchase_price')
         selling_price = request.POST.get('selling_price')
         stock_quantity = request.POST.get('stock_quantity', 0)
         reorder_level = request.POST.get('reorder_level', 10)
         dosage_form = request.POST.get('dosage_form')
         strength = request.POST.get('strength')
-        manufacturer = request.POST.get('manufacturer')
         requires_prescription = request.POST.get('requires_prescription') == 'on'
         expiry_date = request.POST.get('expiry_date')
         batch_number = request.POST.get('batch_number')
         
         # Validate required fields
-        if not name or not category_id or not purchase_price or not selling_price or not manufacturer:
+        if not name or not category_id or not purchase_price or not selling_price or not manufacturer_id:
             messages.error(request, 'Please fill in all required fields.')
             return redirect('add_medicine')
         
         try:
             # Get related objects
-            category = Category.objects.get(id=category_id)
+            category = Category.objects.get(id=category_id, type=Category.MEDICINE)
+            manufacturer = Manufacturer.objects.get(id=manufacturer_id, is_active=True)
             supplier = None
             if supplier_id:
                 supplier = Supplier.objects.get(id=supplier_id)
@@ -139,10 +140,12 @@ def add_medicine(request):
     # Get all categories and suppliers for the form
     categories = Category.objects.filter(type=Category.MEDICINE)
     suppliers = Supplier.objects.filter(is_active=True)
+    manufacturers = Manufacturer.objects.filter(is_active=True)
     
     context = {
         'categories': categories,
         'suppliers': suppliers,
+        'manufacturers': manufacturers,
         'active_tab': 'medicines'
     }
     
@@ -162,6 +165,7 @@ def edit_medicine(request, pk):
         
         category_id = request.POST.get('category')
         supplier_id = request.POST.get('supplier')
+        manufacturer_id = request.POST.get('manufacturer')
         
         medicine.purchase_price = request.POST.get('purchase_price')
         medicine.selling_price = request.POST.get('selling_price')
@@ -169,7 +173,6 @@ def edit_medicine(request, pk):
         medicine.reorder_level = request.POST.get('reorder_level', 10)
         medicine.dosage_form = request.POST.get('dosage_form')
         medicine.strength = request.POST.get('strength')
-        medicine.manufacturer = request.POST.get('manufacturer')
         medicine.requires_prescription = request.POST.get('requires_prescription') == 'on'
         medicine.batch_number = request.POST.get('batch_number')
         
@@ -178,13 +181,17 @@ def edit_medicine(request, pk):
             medicine.expiry_date = expiry_date
         
         # Validate required fields
-        if not medicine.name or not category_id or not medicine.purchase_price or not medicine.selling_price or not medicine.manufacturer:
+        if not medicine.name or not category_id or not medicine.purchase_price or not medicine.selling_price or not manufacturer_id:
             messages.error(request, 'Please fill in all required fields.')
             return redirect('edit_medicine', pk=medicine.id)
             
         try:
             # Get related objects
-            medicine.category = Category.objects.get(id=category_id)
+            medicine.category = Category.objects.get(
+                id=category_id,
+                type=Category.MEDICINE,
+            )
+            medicine.manufacturer = Manufacturer.objects.get(id=manufacturer_id)
             
             if supplier_id:
                 medicine.supplier = Supplier.objects.get(id=supplier_id)
@@ -198,14 +205,18 @@ def edit_medicine(request, pk):
         except Exception as e:
             messages.error(request, f'Error updating medicine: {str(e)}')
     
-    # Get all categories and suppliers for the form
+    # Get catalog choices for the form
     categories = Category.objects.filter(type=Category.MEDICINE)
     suppliers = Supplier.objects.filter(is_active=True)
+    manufacturers = Manufacturer.objects.filter(
+        Q(is_active=True) | Q(pk=medicine.manufacturer_id)
+    ).distinct()
     
     context = {
         'medicine': medicine,
         'categories': categories,
         'suppliers': suppliers,
+        'manufacturers': manufacturers,
         'active_tab': 'medicines'
     }
     
@@ -230,7 +241,7 @@ def medicine_search_api(request):
                 'name': medicine.name,
                 'generic_name': medicine.generic_name or '',
                 'strength': medicine.strength or '',
-                'manufacturer': medicine.manufacturer or '',
+                'manufacturer': medicine.manufacturer.name if medicine.manufacturer else '',
                 'category': medicine.category.name
             })
     

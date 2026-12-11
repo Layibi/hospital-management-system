@@ -13,7 +13,7 @@ from decimal import Decimal
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'hms_project.settings')
 django.setup()
 
-from pharmacy.models import Category, Supplier, MedicineItem, InventoryItem
+from pharmacy.models import Category, Manufacturer, Supplier, MedicineItem, InventoryItem
 
 # Create categories first
 def create_categories():
@@ -305,6 +305,9 @@ def create_medicines(categories, suppliers):
     for med_data in all_medicines:
         purchase_price = med_data.pop("purchase_price")
         stock_qty = med_data.pop("stock_quantity")
+        manufacturer, _ = Manufacturer.objects.get_or_create(
+            name=med_data["manufacturer"],
+        )
         
         # Add markup for selling price (30-50% markup)
         markup = random.uniform(1.3, 1.5)
@@ -320,7 +323,7 @@ def create_medicines(categories, suppliers):
                     "generic_name": med_data["generic_name"],
                     "category": med_data["category"],
                     "supplier": get_random_supplier(suppliers),
-                    "manufacturer": med_data["manufacturer"],
+                    "manufacturer": manufacturer,
                     "requires_prescription": med_data["requires_prescription"],
                     "purchase_price": purchase_price,
                     "selling_price": selling_price,

@@ -51,37 +51,9 @@
                                         <div class="col-md-6">
                                             <p><strong>Manufacturer:</strong> 
                                                 {% if medicine.manufacturer %}
-                                                <span class="fw-bold">{{ medicine.manufacturer }}</span>
-                                                {% if medicine.manufacturer == 'Pfizer' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Johnson & Johnson' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Roche' %} <span class="text-muted">(Switzerland)</span>
-                                                {% elif medicine.manufacturer == 'Novartis' %} <span class="text-muted">(Switzerland)</span>
-                                                {% elif medicine.manufacturer == 'Merck & Co.' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'GlaxoSmithKline' %} <span class="text-muted">(UK)</span>
-                                                {% elif medicine.manufacturer == 'Sanofi' %} <span class="text-muted">(France)</span>
-                                                {% elif medicine.manufacturer == 'Gilead Sciences' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'AstraZeneca' %} <span class="text-muted">(UK)</span>
-                                                {% elif medicine.manufacturer == 'AbbVie' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Bayer' %} <span class="text-muted">(Germany)</span>
-                                                {% elif medicine.manufacturer == 'Eli Lilly' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Bristol-Myers Squibb' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Amgen' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Boehringer Ingelheim' %} <span class="text-muted">(Germany)</span>
-                                                {% elif medicine.manufacturer == 'Teva Pharmaceutical' %} <span class="text-muted">(Israel)</span>
-                                                {% elif medicine.manufacturer == 'Novo Nordisk' %} <span class="text-muted">(Denmark)</span>
-                                                {% elif medicine.manufacturer == 'Takeda Pharmaceutical' %} <span class="text-muted">(Japan)</span>
-                                                {% elif medicine.manufacturer == 'Biogen' %} <span class="text-muted">(USA)</span>
-                                                {% elif medicine.manufacturer == 'Allergan' %} <span class="text-muted">(Ireland)</span>
-                                                {% elif medicine.manufacturer == 'Sun Pharmaceutical' %} <span class="text-muted">(India)</span>
-                                                {% elif medicine.manufacturer == 'Cipla' %} <span class="text-muted">(India)</span>
-                                                {% elif medicine.manufacturer == 'Lupin Limited' %} <span class="text-muted">(India)</span>
-                                                {% elif medicine.manufacturer == 'Dr. Reddy\'s Laboratories' %} <span class="text-muted">(India)</span>
-                                                {% elif medicine.manufacturer == 'Astellas Pharma' %} <span class="text-muted">(Japan)</span>
-                                                {% elif medicine.manufacturer == 'Eisai' %} <span class="text-muted">(Japan)</span>
-                                                {% elif medicine.manufacturer == 'Daiichi Sankyo' %} <span class="text-muted">(Japan)</span>
-                                                {% elif medicine.manufacturer == 'CSL Limited' %} <span class="text-muted">(Australia)</span>
-                                                {% elif medicine.manufacturer == 'Grifols' %} <span class="text-muted">(Spain)</span>
-                                                {% elif medicine.manufacturer == 'Regeneron Pharmaceuticals' %} <span class="text-muted">(USA)</span>
+                                                <span class="fw-bold">{{ medicine.manufacturer.name }}</span>
+                                                {% if medicine.manufacturer.country %}
+                                                <span class="text-muted">({{ medicine.manufacturer.country }})</span>
                                                 {% endif %}
                                                 {% else %}
                                                 N/A
@@ -142,8 +114,8 @@
                                                     <td>{{ item.purchase.purchase_date|date:"M d, Y" }}</td>
                                                     <td>{{ item.purchase.supplier.name }}</td>
                                                     <td>{{ item.quantity }}</td>
-                                                    <td>${{ item.unit_price }}</td>
-                                                    <td>${{ item.total_price }}</td>
+                                                    <td>UGX {{ item.unit_price }}</td>
+                                                    <td>UGX {{ item.total_price }}</td>
                                                     <td>
                                                         <span class="badge {% if item.purchase.status == 'RECEIVED' %}bg-success{% elif item.purchase.status == 'PENDING' %}bg-warning text-dark{% else %}bg-danger{% endif %}">
                                                             {{ item.purchase.get_status_display }}
@@ -196,8 +168,8 @@
                                                         {% endif %}
                                                     </td>
                                                     <td>{{ item.quantity }}</td>
-                                                    <td>${{ item.unit_price }}</td>
-                                                    <td>${{ item.total_price }}</td>
+                                                    <td>UGX {{ item.unit_price }}</td>
+                                                    <td>UGX {{ item.total_price }}</td>
                                                 </tr>
                                                 {% endfor %}
                                             </tbody>
@@ -269,12 +241,12 @@
                                 <div class="card-body">
                                     <div class="d-flex justify-content-between mb-3">
                                         <span>Purchase Price:</span>
-                                        <span>${{ medicine.purchase_price }}</span>
+                                        <span>UGX {{ medicine.purchase_price }}</span>
                                     </div>
                                     
                                     <div class="d-flex justify-content-between mb-3">
                                         <span>Selling Price:</span>
-                                        <span class="fw-bold">${{ medicine.selling_price }}</span>
+                                        <span class="fw-bold">UGX {{ medicine.selling_price }}</span>
                                     </div>
                                     
                                     <div class="d-flex justify-content-between mb-3">

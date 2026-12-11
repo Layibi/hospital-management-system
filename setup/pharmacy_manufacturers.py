@@ -10,7 +10,7 @@ import random
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "hms_project.settings")
 django.setup()
 
-from pharmacy.models import MedicineItem
+from pharmacy.models import Manufacturer, MedicineItem
 
 # List of real pharmaceutical manufacturers
 MANUFACTURERS = [
@@ -44,6 +44,10 @@ MANUFACTURERS = [
     'CSL Limited',             # Australia
     'Grifols',                 # Spain
     'Regeneron Pharmaceuticals', # United States
+    'CiplaQCIL',                 # Uganda
+    'Rene Industries',           # Uganda
+    'Kampala Pharmaceutical Industries (KPI)', # Uganda
+    'Abacus Parenteral Drugs',   # Uganda
 ]
 
 # Common medicines with their typical manufacturers
@@ -134,7 +138,9 @@ def update_manufacturers():
             manufacturer = random.choice(MANUFACTURERS)
         
         # Update the manufacturer field
-        medicine.manufacturer = manufacturer
+        medicine.manufacturer, _ = Manufacturer.objects.get_or_create(
+            name=manufacturer,
+        )
         medicine.save()
         updated_count += 1
         print(f"Updated {medicine.name} with manufacturer: {manufacturer}")

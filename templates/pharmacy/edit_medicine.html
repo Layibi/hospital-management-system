@@ -58,7 +58,10 @@
                                 <h5 class="border-bottom pb-2 mb-3">Classification</h5>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label for="category" class="form-label">Category <span class="text-danger">*</span></label>
+                                    <a href="{% url 'add_medicine_category' %}" class="small" target="_blank" rel="noopener">Manage categories</a>
+                                </div>
                                 <select class="form-select" id="category" name="category" required>
                                     <option value="">Select Category</option>
                                     {% for category in categories %}
@@ -83,16 +86,16 @@
                                 <h5 class="border-bottom pb-2 mb-3">Pricing & Stock</h5>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label for="purchase_price" class="form-label">Purchase Price <span class="text-danger">*</span></label>
+                                <label for="purchase_price" class="form-label">Purchase Price (UGX) <span class="text-danger">*</span></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">$</span>
+                                    <span class="input-group-text">UGX</span>
                                     <input type="number" class="form-control" id="purchase_price" name="purchase_price" step="0.01" min="0" value="{{ medicine.purchase_price }}" required>
                                 </div>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label for="selling_price" class="form-label">Selling Price <span class="text-danger">*</span></label>
+                                <label for="selling_price" class="form-label">Selling Price (UGX) <span class="text-danger">*</span></label>
                                 <div class="input-group">
-                                    <span class="input-group-text">$</span>
+                                    <span class="input-group-text">UGX</span>
                                     <input type="number" class="form-control" id="selling_price" name="selling_price" step="0.01" min="0" value="{{ medicine.selling_price }}" required>
                                 </div>
                             </div>
@@ -120,39 +123,17 @@
                                 <input type="text" class="form-control" id="strength" name="strength" value="{{ medicine.strength }}" placeholder="e.g., 500mg, 5ml">
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label for="manufacturer" class="form-label">Manufacturer <span class="text-danger">*</span></label>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label for="manufacturer" class="form-label">Manufacturer <span class="text-danger">*</span></label>
+                                    <a href="{% url 'add_manufacturer' %}" class="small" target="_blank" rel="noopener">Manage manufacturers</a>
+                                </div>
                                 <select class="form-select" id="manufacturer" name="manufacturer" required>
                                     <option value="">Select Manufacturer</option>
-                                    <option value="Pfizer" {% if medicine.manufacturer == 'Pfizer' %}selected{% endif %}>Pfizer (USA)</option>
-                                    <option value="Johnson & Johnson" {% if medicine.manufacturer == 'Johnson & Johnson' %}selected{% endif %}>Johnson & Johnson (USA)</option>
-                                    <option value="Roche" {% if medicine.manufacturer == 'Roche' %}selected{% endif %}>Roche (Switzerland)</option>
-                                    <option value="Novartis" {% if medicine.manufacturer == 'Novartis' %}selected{% endif %}>Novartis (Switzerland)</option>
-                                    <option value="Merck & Co." {% if medicine.manufacturer == 'Merck & Co.' %}selected{% endif %}>Merck & Co. (USA)</option>
-                                    <option value="GlaxoSmithKline" {% if medicine.manufacturer == 'GlaxoSmithKline' %}selected{% endif %}>GlaxoSmithKline (UK)</option>
-                                    <option value="Sanofi" {% if medicine.manufacturer == 'Sanofi' %}selected{% endif %}>Sanofi (France)</option>
-                                    <option value="Gilead Sciences" {% if medicine.manufacturer == 'Gilead Sciences' %}selected{% endif %}>Gilead Sciences (USA)</option>
-                                    <option value="AstraZeneca" {% if medicine.manufacturer == 'AstraZeneca' %}selected{% endif %}>AstraZeneca (UK)</option>
-                                    <option value="AbbVie" {% if medicine.manufacturer == 'AbbVie' %}selected{% endif %}>AbbVie (USA)</option>
-                                    <option value="Bayer" {% if medicine.manufacturer == 'Bayer' %}selected{% endif %}>Bayer (Germany)</option>
-                                    <option value="Eli Lilly" {% if medicine.manufacturer == 'Eli Lilly' %}selected{% endif %}>Eli Lilly (USA)</option>
-                                    <option value="Bristol-Myers Squibb" {% if medicine.manufacturer == 'Bristol-Myers Squibb' %}selected{% endif %}>Bristol-Myers Squibb (USA)</option>
-                                    <option value="Amgen" {% if medicine.manufacturer == 'Amgen' %}selected{% endif %}>Amgen (USA)</option>
-                                    <option value="Boehringer Ingelheim" {% if medicine.manufacturer == 'Boehringer Ingelheim' %}selected{% endif %}>Boehringer Ingelheim (Germany)</option>
-                                    <option value="Teva Pharmaceutical" {% if medicine.manufacturer == 'Teva Pharmaceutical' %}selected{% endif %}>Teva Pharmaceutical (Israel)</option>
-                                    <option value="Novo Nordisk" {% if medicine.manufacturer == 'Novo Nordisk' %}selected{% endif %}>Novo Nordisk (Denmark)</option>
-                                    <option value="Takeda Pharmaceutical" {% if medicine.manufacturer == 'Takeda Pharmaceutical' %}selected{% endif %}>Takeda Pharmaceutical (Japan)</option>
-                                    <option value="Biogen" {% if medicine.manufacturer == 'Biogen' %}selected{% endif %}>Biogen (USA)</option>
-                                    <option value="Allergan" {% if medicine.manufacturer == 'Allergan' %}selected{% endif %}>Allergan (Ireland)</option>
-                                    <option value="Sun Pharmaceutical" {% if medicine.manufacturer == 'Sun Pharmaceutical' %}selected{% endif %}>Sun Pharmaceutical (India)</option>
-                                    <option value="Cipla" {% if medicine.manufacturer == 'Cipla' %}selected{% endif %}>Cipla (India)</option>
-                                    <option value="Lupin Limited" {% if medicine.manufacturer == 'Lupin Limited' %}selected{% endif %}>Lupin Limited (India)</option>
-                                    <option value="Dr. Reddy's Laboratories" {% if medicine.manufacturer == 'Dr. Reddy\'s Laboratories' %}selected{% endif %}>Dr. Reddy's Laboratories (India)</option>
-                                    <option value="Astellas Pharma" {% if medicine.manufacturer == 'Astellas Pharma' %}selected{% endif %}>Astellas Pharma (Japan)</option>
-                                    <option value="Eisai" {% if medicine.manufacturer == 'Eisai' %}selected{% endif %}>Eisai (Japan)</option>
-                                    <option value="Daiichi Sankyo" {% if medicine.manufacturer == 'Daiichi Sankyo' %}selected{% endif %}>Daiichi Sankyo (Japan)</option>
-                                    <option value="CSL Limited" {% if medicine.manufacturer == 'CSL Limited' %}selected{% endif %}>CSL Limited (Australia)</option>
-                                    <option value="Grifols" {% if medicine.manufacturer == 'Grifols' %}selected{% endif %}>Grifols (Spain)</option>
-                                    <option value="Regeneron Pharmaceuticals" {% if medicine.manufacturer == 'Regeneron Pharmaceuticals' %}selected{% endif %}>Regeneron Pharmaceuticals (USA)</option>
+                                    {% for manufacturer in manufacturers %}
+                                    <option value="{{ manufacturer.id }}" {% if manufacturer.id == medicine.manufacturer_id %}selected{% endif %}>
+                                        {{ manufacturer.name }}{% if manufacturer.country %} ({{ manufacturer.country }}){% endif %}
+                                    </option>
+                                    {% endfor %}
                                 </select>
                             </div>
                             <div class="col-md-3 mb-3">

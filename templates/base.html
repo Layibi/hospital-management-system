@@ -429,6 +429,16 @@
                 </a>
             </li>
             <li>
+                <a href="{% url 'medicine_category_list' %}" class="{% if 'medicine_category' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fas fa-tags"></i> Medicine Categories
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'manufacturer_list' %}" class="{% if 'manufacturer' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fas fa-industry"></i> Manufacturers
+                </a>
+            </li>
+            <li>
                 <a href="{% url 'prescription_list' %}" class="{% if request.resolver_match.url_name == 'prescription_list' %}active{% endif %}">
                     <i class="fas fa-prescription"></i> Prescriptions
                 </a>

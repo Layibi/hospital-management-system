@@ -20,6 +20,14 @@ from .suppliers import (
     add_supplier,
     edit_supplier,
 )
+from .catalog import (
+    medicine_category_list,
+    add_medicine_category,
+    edit_medicine_category,
+    manufacturer_list,
+    add_manufacturer,
+    edit_manufacturer,
+)
 from .purchases import (
     purchase_list,
     add_purchase,
@@ -63,6 +71,12 @@ __all__ = [
     "supplier_list",
     "add_supplier",
     "edit_supplier",
+    "medicine_category_list",
+    "add_medicine_category",
+    "edit_medicine_category",
+    "manufacturer_list",
+    "add_manufacturer",
+    "edit_manufacturer",
     "purchase_list",
     "add_purchase",
     "purchase_detail",

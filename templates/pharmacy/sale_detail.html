@@ -177,17 +177,17 @@
                                             {{ item.medicine.strength }} | {{ item.medicine.form }}
                                         </small>
                                     </td>
-                                    <td>${{ item.unit_price }}</td>
+                                    <td>UGX {{ item.unit_price }}</td>
                                     <td>{{ item.quantity }}</td>
                                     <td>{{ item.discount }}%</td>
-                                    <td>${{ item.subtotal }}</td>
+                                    <td>UGX {{ item.subtotal }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <th colspan="5" class="text-end">Subtotal:</th>
-                                    <td>${{ sale.total_amount }}</td>
+                                    <td>UGX {{ sale.total_amount }}</td>
                                 </tr>
                                 <tr>
                                     <th colspan="5" class="text-end">Discount:</th>
@@ -199,7 +199,7 @@
                                 </tr>
                                 <tr>
                                     <th colspan="5" class="text-end">Final Amount:</th>
-                                    <td class="fw-bold">${{ sale.final_amount }}</td>
+                                    <td class="fw-bold">UGX {{ sale.final_amount }}</td>
                                 </tr>
                             </tfoot>
                         </table>

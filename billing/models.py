@@ -18,7 +18,7 @@ class Service(models.Model):
         ordering = ['name']
     
     def __str__(self):
-        return f"{self.name} (${self.cost})"
+        return f"{self.name} (UGX {self.cost})"
 
 
 class BedType(models.Model):
@@ -33,7 +33,7 @@ class BedType(models.Model):
         ordering = ['daily_rate']
     
     def __str__(self):
-        return f"{self.name} (${self.daily_rate}/day)"
+        return f"{self.name} (UGX {self.daily_rate}/day)"
 
 
 class Bill(models.Model):
@@ -103,7 +103,7 @@ class Bill(models.Model):
         ordering = ['-bill_date', '-created_at']
     
     def __str__(self):
-        return f"Bill #{self.bill_number} - {self.patient.full_name} - ${self.total_amount}"
+        return f"Bill #{self.bill_number} - {self.patient.full_name} - UGX {self.total_amount}"
     
     def save(self, *args, **kwargs):
         # Generate a unique bill number if this is a new bill
@@ -183,7 +183,7 @@ class BillItem(models.Model):
         db_table = 'bill_items'
     
     def __str__(self):
-        return f"{self.description} - {self.quantity} x ${self.unit_price}"
+        return f"{self.description} - {self.quantity} x UGX {self.unit_price}"
     
     def save(self, *args, **kwargs):
         # Calculate total price if not manually set
@@ -226,7 +226,7 @@ class Payment(models.Model):
         ordering = ['-payment_date']
     
     def __str__(self):
-        return f"Payment of ${self.amount} for Bill #{self.bill.bill_number}"
+        return f"Payment of UGX {self.amount} for Bill #{self.bill.bill_number}"
     
     def save(self, *args, **kwargs):
         # Generate unique receipt number
