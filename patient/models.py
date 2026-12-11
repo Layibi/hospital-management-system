@@ -28,7 +28,7 @@ class Patient(models.Model):
     
     # Auto-generated patient ID (unique identifier)
     patient_id = models.CharField(
-        max_length=10, 
+        max_length=20,
         unique=True, 
         default=None, 
         editable=False
@@ -44,10 +44,10 @@ class Patient(models.Model):
     
     # Contact Information
     email = models.EmailField(blank=True)
-    phone = models.CharField(max_length=15)
+    phone = models.CharField(max_length=20)
     address = models.TextField()
     emergency_contact_name = models.CharField(max_length=100)
-    emergency_contact_phone = models.CharField(max_length=15)
+    emergency_contact_phone = models.CharField(max_length=20)
     emergency_contact_relation = models.CharField(max_length=50)
     
     # Medical Information
