@@ -1,6 +1,6 @@
 # Hospital Management System - Gifted Hands Clinic
 
-A modular **Django 4.2** Hospital Management System for a multi-specialty
+A modular **Django 5.2 LTS** Hospital Management System for a multi-specialty
 hospital. It manages patients, appointments, admissions & beds, an in-house
 pharmacy (drug requests + retail sales), hospital inventory, staff with
 role-based access, and a public website with a blog and inquiry system.
@@ -33,7 +33,7 @@ role-based access, and a public website with a blog and inquiry system.
 
 ## Tech Stack
 
-- **Backend:** Django 4.2 (Python)
+- **Backend:** Django 5.2 LTS (Python)
 - **Database:** PostgreSQL in production (SQLite local fallback)
 - **Frontend:** Django Templates, Bootstrap 5, crispy-forms
 - **Auth:** Django auth with a custom `users.User` model + role middleware
