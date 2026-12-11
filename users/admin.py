@@ -20,7 +20,12 @@ class CustomUserAdmin(UserAdmin):
     fieldsets = (
         (None, {'fields': ('username', 'password')}),
         ('Personal info', {'fields': ('first_name', 'last_name', 'email', 'phone_number', 'address', 'profile_picture')}),
-        ('Role & Doctor Info', {'fields': ('role', 'specialization', 'qualification')}),
+        ('Role & Professional Info', {'fields': (
+            'role', 'qualification', 'years_of_experience', 'specialization',
+            'doctor_license_number', 'is_available', 'nurse_license_number',
+            'nursing_specialty', 'is_head_nurse', 'assigned_floors',
+            'pharmacist_license_number', 'pharmacy_certification',
+        )}),
         ('Permissions', {'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions')}),
         ('Important dates', {'fields': ('last_login', 'date_joined')}),
     )
