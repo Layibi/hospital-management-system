@@ -4,7 +4,7 @@ Hospital-wide analytics for the admin dashboard.
 Aggregates metrics across all apps. Imports app models lazily inside the
 function to avoid import-time circular dependencies.
 """
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 
@@ -129,7 +129,7 @@ def financial_analytics(days=30):
     from pharmacy.models import Purchase, Sale, SaleItem
 
     today = timezone.localdate()
-    period_start = today - timedelta(days=days - 1)
+    period_start = financial_period_start(today, days)
     zero = Decimal('0')
 
     def total(queryset, field):
@@ -163,6 +163,106 @@ def financial_analytics(days=30):
         Bill.MOBILE_PAYMENT: 'Mobile money',
         Sale.MOBILE_PAYMENT: 'Mobile money',
     }
+
+
+def financial_period_start(today, days):
+    if days == 365:
+        month_index = today.year * 12 + today.month - 1 - 11
+        return date(month_index // 12, month_index % 12 + 1, 1)
+    return today - timedelta(days=days - 1)
+
+
+def financial_chart_data(days=30):
+    """Build paired income and procurement series grouped for the selected period."""
+    from django.db.models import Sum
+    from django.db.models.functions import TruncDate
+    from django.utils import timezone
+
+    from billing.models import Payment
+    from pharmacy.models import Purchase, Sale
+
+    today = timezone.localdate()
+    period_start = financial_period_start(today, days)
+
+    def daily_totals(queryset, date_field, amount_field):
+        return {
+            row['day']: float(row['amount'] or 0)
+            for row in queryset.annotate(day=TruncDate(date_field))
+            .values('day')
+            .annotate(amount=Sum(amount_field))
+        }
+
+    billing_income = daily_totals(
+        Payment.objects.filter(
+            payment_date__date__gte=period_start,
+            payment_date__date__lte=today,
+        ),
+        'payment_date',
+        'amount',
+    )
+    pharmacy_income = daily_totals(
+        Sale.objects.filter(
+            payment_status__iexact='paid',
+            sale_date__date__gte=period_start,
+            sale_date__date__lte=today,
+        ),
+        'sale_date',
+        'total',
+    )
+    purchases = {
+        row['purchase_date']: float(row['amount'] or 0)
+        for row in Purchase.objects.filter(
+            status=Purchase.RECEIVED,
+            purchase_date__gte=period_start,
+            purchase_date__lte=today,
+        ).values('purchase_date').annotate(amount=Sum('total_amount'))
+    }
+
+    income_by_day = {}
+    for source in (billing_income, pharmacy_income):
+        for day, amount in source.items():
+            income_by_day[day] = income_by_day.get(day, 0) + amount
+
+    if days == 365:
+        buckets = []
+        year, month = period_start.year, period_start.month
+        for _ in range(12):
+            bucket_start = date(year, month, 1)
+            if month == 12:
+                next_month = date(year + 1, 1, 1)
+            else:
+                next_month = date(year, month + 1, 1)
+            bucket_end = min(today, next_month - timedelta(days=1))
+            buckets.append((bucket_start, bucket_end, bucket_start.strftime('%b')))
+            year, month = next_month.year, next_month.month
+    else:
+        step = 1 if days <= 30 else (7 if days == 90 else 30)
+        buckets = []
+        offset = 0
+        while offset < days:
+            bucket_start = period_start + timedelta(days=offset)
+            bucket_end = min(today, bucket_start + timedelta(days=step - 1))
+            if days == 7:
+                label = bucket_start.strftime('%a %d')
+            else:
+                label = bucket_start.strftime('%d %b')
+            buckets.append((bucket_start, bucket_end, label))
+            offset += step
+
+    return [
+        {
+            'label': label,
+            'income': sum(
+                amount for day, amount in income_by_day.items()
+                if bucket_start <= day <= bucket_end
+            ),
+            'expense': sum(
+                amount for day, amount in purchases.items()
+                if bucket_start <= day <= bucket_end
+            ),
+        }
+        for bucket_start, bucket_end, label in buckets
+    ]
     method_totals = {
         label: zero
         for label in ('Cash', 'Mobile money', 'Card', 'Bank transfer', 'Insurance / corporate')

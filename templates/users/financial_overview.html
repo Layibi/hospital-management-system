@@ -5,191 +5,233 @@
 
 {% block content %}
 <main class="container-fluid py-3 financial-overview-page">
-    <header class="financial-page-header">
+    <header class="financial-page-heading">
         <h1 class="h3 mb-0">Financial overview</h1>
-        <nav class="finance-period-switch" aria-label="Reporting period">
-            {% for days, label in period_options %}
-            <a href="?period={{ days }}"
-               class="btn btn-sm {% if selected_days == days %}btn-primary{% else %}btn-outline-secondary{% endif %}"
-               {% if selected_days == days %}aria-current="true"{% endif %}>{{ label }}</a>
-            {% endfor %}
-        </nav>
     </header>
 
-    <div class="finance-tabs" role="tablist" aria-label="Financial categories">
-        <button type="button" class="finance-tab is-active" id="income-tab" role="tab"
-                aria-selected="true" aria-controls="income-panel" data-finance-tab="income-panel">Income</button>
-        <button type="button" class="finance-tab" id="expenses-tab" role="tab"
-                aria-selected="false" aria-controls="expenses-panel" data-finance-tab="expenses-panel"
-                tabindex="-1">Expenses</button>
-    </div>
-
-    <section id="income-panel" class="finance-tab-panel" role="tabpanel" aria-labelledby="income-tab">
-        <div class="row g-3 finance-kpis">
-            <div class="col-12 col-sm-6 col-xl-4">
-                <article class="card finance-kpi h-100">
-                    <div class="card-body">
-                        <span class="finance-kpi-label">Total collected</span>
-                        <strong class="finance-kpi-value">UGX {{ finance.collections_period|floatformat:0|intcomma }}</strong>
-                    </div>
-                </article>
+    <section class="card finance-chart-card" aria-labelledby="finance-chart-title">
+        <header class="card-header finance-chart-header">
+            <div>
+                <h2 class="h5 mb-1" id="finance-chart-title">Income vs. expenses</h2>
+                <span class="small text-muted">{{ finance.period_start|date:"M d, Y" }} – {{ finance.period_end|date:"M d, Y" }}</span>
             </div>
-            <div class="col-6 col-xl-4">
-                <article class="card finance-kpi h-100">
-                    <div class="card-body">
-                        <span class="finance-kpi-label">Billing</span>
-                        <strong class="finance-kpi-value">UGX {{ finance.billing_collections_period|floatformat:0|intcomma }}</strong>
-                    </div>
-                </article>
+            <form method="get" class="finance-chart-period">
+                <label for="finance-period" class="form-label mb-0">Period</label>
+                <select id="finance-period" name="period" class="form-select form-select-sm"
+                        onchange="this.form.submit()">
+                    {% for days, label in period_options %}
+                    <option value="{{ days }}" {% if selected_days == days %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        </header>
+        <div class="card-body">
+            <div class="finance-chart-legend" aria-hidden="true">
+                <span><i class="finance-legend-swatch finance-legend-income"></i>Income</span>
+                <span><i class="finance-legend-swatch finance-legend-expense"></i>Expenses</span>
             </div>
-            <div class="col-6 col-xl-4">
-                <article class="card finance-kpi h-100">
-                    <div class="card-body">
-                        <span class="finance-kpi-label">Pharmacy</span>
-                        <strong class="finance-kpi-value">UGX {{ finance.pharmacy_collections_period|floatformat:0|intcomma }}</strong>
-                    </div>
-                </article>
-            </div>
-        </div>
-
-        <div class="row g-3 mt-1">
-            <div class="col-lg-4">
-                <section class="card h-100">
-                    <div class="card-header"><h2 class="h6 mb-0">Payment methods</h2></div>
-                    <div class="list-group list-group-flush">
-                        {% for method in finance.payment_methods %}
-                        <div class="list-group-item d-flex justify-content-between gap-3">
-                            <span>{{ method.label }}</span>
-                            <strong class="money-value text-nowrap">UGX {{ method.amount|floatformat:0|intcomma }}</strong>
-                        </div>
-                        {% endfor %}
-                    </div>
-                </section>
-            </div>
-            <div class="col-lg-8">
-                <section class="card h-100">
-                    <div class="card-header"><h2 class="h6 mb-0">Recent income</h2></div>
-                    <div class="table-responsive finance-desktop-table">
-                        <table class="table align-middle mb-0">
-                            <thead><tr><th>Source</th><th>Reference</th><th>Method</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
-                            <tbody>
-                                {% for item in finance.income_transactions %}
-                                <tr>
-                                    <td>{{ item.kind }}</td>
-                                    <td>{{ item.reference }}<div class="small text-muted">{{ item.patient }}</div></td>
-                                    <td>{{ item.method }}</td>
-                                    <td class="text-nowrap">{{ item.date|date:"M d, Y" }}</td>
-                                    <td class="text-end text-nowrap money-value">UGX {{ item.amount|floatformat:0|intcomma }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="5" class="text-center text-muted py-4">No income recorded for this period.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="finance-mobile-list">
-                        {% for item in finance.income_transactions %}
-                        <details class="finance-transaction">
-                            <summary>
-                                <span><strong>{{ item.kind }}</strong><small>{{ item.reference }} · {{ item.date|date:"M d, Y" }}</small></span>
-                                <strong class="money-value text-nowrap">UGX {{ item.amount|floatformat:0|intcomma }}</strong>
-                            </summary>
-                            <div class="finance-transaction-details">
-                                <div><strong>Patient:</strong> {{ item.patient }}</div>
-                                <div><strong>Method:</strong> {{ item.method }}</div>
-                            </div>
-                        </details>
-                        {% empty %}
-                        <p class="text-muted p-3 mb-0">No income recorded for this period.</p>
-                        {% endfor %}
-                    </div>
-                </section>
+            <div class="finance-chart-wrap">
+                <canvas id="income-expense-chart" role="img"
+                        aria-label="Income and expenses in Ugandan shillings for the selected period"></canvas>
             </div>
         </div>
     </section>
 
-    <section id="expenses-panel" class="finance-tab-panel" role="tabpanel" aria-labelledby="expenses-tab" hidden>
-        <div class="row g-3 finance-kpis">
-            <div class="col-12 col-sm-6 col-xl-4">
-                <article class="card finance-kpi h-100"><div class="card-body">
-                    <span class="finance-kpi-label">Received pharmacy purchases</span>
-                    <strong class="finance-kpi-value">UGX {{ finance.restock_received_period|floatformat:0|intcomma }}</strong>
-                </div></article>
-            </div>
-            <div class="col-6 col-xl-4">
-                <article class="card finance-kpi h-100"><div class="card-body">
-                    <span class="finance-kpi-label">Marked paid</span>
-                    <strong class="finance-kpi-value">UGX {{ finance.restock_paid_period|floatformat:0|intcomma }}</strong>
-                </div></article>
-            </div>
-            <div class="col-6 col-xl-4">
-                <article class="card finance-kpi h-100"><div class="card-body">
-                    <span class="finance-kpi-label">Marked unpaid</span>
-                    <strong class="finance-kpi-value">UGX {{ finance.restock_unpaid_period|floatformat:0|intcomma }}</strong>
-                </div></article>
-            </div>
+    <section class="row g-3 mt-1 finance-kpis" aria-label="Financial summary">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <article class="card finance-kpi h-100"><div class="card-body">
+                <span class="finance-kpi-label">Income</span>
+                <strong class="finance-kpi-value">UGX {{ finance.collections_period|floatformat:0|intcomma }}</strong>
+            </div></article>
         </div>
-        <div class="row g-3 mt-1">
-            <div class="col-lg-4">
-                <article class="card finance-kpi h-100"><div class="card-body">
-                    <span class="finance-kpi-label">Open balances</span>
-                    <strong class="finance-kpi-value">UGX {{ finance.unpaid_balances|floatformat:0|intcomma }}</strong>
-                    <small class="finance-kpi-secondary">Current unpaid bills and pharmacy sales</small>
-                </div></article>
-            </div>
-            <div class="col-lg-8">
-                <section class="card h-100">
-                    <div class="card-header"><h2 class="h6 mb-0">Recent purchases</h2></div>
-                    <div class="table-responsive finance-desktop-table">
-                        <table class="table align-middle mb-0">
-                            <thead><tr><th>Supplier</th><th>Reference</th><th>Status</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
-                            <tbody>
-                                {% for item in finance.expense_transactions %}
-                                <tr>
-                                    <td>{{ item.patient }}</td>
-                                    <td>{{ item.reference }}</td>
-                                    <td>{{ item.method }}</td>
-                                    <td class="text-nowrap">{{ item.date|date:"M d, Y" }}</td>
-                                    <td class="text-end text-nowrap money-value">UGX {{ item.amount|floatformat:0|intcomma }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr><td colspan="5" class="text-center text-muted py-4">No purchases recorded for this period.</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
+        <div class="col-6 col-xl-3">
+            <article class="card finance-kpi h-100"><div class="card-body">
+                <span class="finance-kpi-label">Expenses</span>
+                <strong class="finance-kpi-value">UGX {{ finance.restock_received_period|floatformat:0|intcomma }}</strong>
+            </div></article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="card finance-kpi h-100"><div class="card-body">
+                <span class="finance-kpi-label">Billing income</span>
+                <strong class="finance-kpi-value">UGX {{ finance.billing_collections_period|floatformat:0|intcomma }}</strong>
+            </div></article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="card finance-kpi h-100"><div class="card-body">
+                <span class="finance-kpi-label">Pharmacy income</span>
+                <strong class="finance-kpi-value">UGX {{ finance.pharmacy_collections_period|floatformat:0|intcomma }}</strong>
+            </div></article>
+        </div>
+    </section>
+
+    <section class="row g-3 mt-1">
+        <div class="col-lg-4">
+            <details class="card finance-disclosure">
+                <summary class="card-header">Payment methods</summary>
+                <div class="list-group list-group-flush">
+                    {% for method in finance.payment_methods %}
+                    <div class="list-group-item d-flex justify-content-between gap-3">
+                        <span>{{ method.label }}</span>
+                        <strong class="money-value text-nowrap">UGX {{ method.amount|floatformat:0|intcomma }}</strong>
                     </div>
-                    <div class="finance-mobile-list">
-                        {% for item in finance.expense_transactions %}
-                        <details class="finance-transaction">
-                            <summary>
-                                <span><strong>{{ item.reference }}</strong><small>{{ item.patient }} · {{ item.date|date:"M d, Y" }}</small></span>
-                                <strong class="money-value text-nowrap">UGX {{ item.amount|floatformat:0|intcomma }}</strong>
-                            </summary>
-                            <div class="finance-transaction-details"><div><strong>Status:</strong> {{ item.method }}</div></div>
-                        </details>
-                        {% empty %}
-                        <p class="text-muted p-3 mb-0">No purchases recorded for this period.</p>
-                        {% endfor %}
-                    </div>
-                </section>
-            </div>
+                    {% endfor %}
+                </div>
+            </details>
+        </div>
+        <div class="col-lg-8">
+            <details class="card finance-disclosure">
+                <summary class="card-header">Recent income</summary>
+                <div class="table-responsive finance-desktop-table">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Source</th><th>Reference</th><th>Method</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            {% for item in finance.income_transactions %}
+                            <tr>
+                                <td>{{ item.kind }}</td>
+                                <td>{{ item.reference }}<div class="small text-muted">{{ item.patient }}</div></td>
+                                <td>{{ item.method }}</td>
+                                <td class="text-nowrap">{{ item.date|date:"M d, Y" }}</td>
+                                <td class="text-end text-nowrap money-value">UGX {{ item.amount|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">No income recorded for this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="finance-mobile-list">
+                    {% for item in finance.income_transactions %}
+                    <details class="finance-transaction">
+                        <summary>
+                            <span><strong>{{ item.kind }}</strong><small>{{ item.reference }} · {{ item.date|date:"M d, Y" }}</small></span>
+                            <strong class="money-value text-nowrap">UGX {{ item.amount|floatformat:0|intcomma }}</strong>
+                        </summary>
+                        <div class="finance-transaction-details">
+                            <div><strong>Patient:</strong> {{ item.patient }}</div>
+                            <div><strong>Method:</strong> {{ item.method }}</div>
+                        </div>
+                    </details>
+                    {% empty %}
+                    <p class="text-muted p-3 mb-0">No income recorded for this period.</p>
+                    {% endfor %}
+                </div>
+            </details>
+        </div>
+        <div class="col-lg-8">
+            <details class="card finance-disclosure">
+                <summary class="card-header">Recent expenses</summary>
+                <div class="table-responsive finance-desktop-table">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Supplier</th><th>Reference</th><th>Status</th><th>Date</th><th class="text-end">Amount</th></tr></thead>
+                        <tbody>
+                            {% for item in finance.expense_transactions %}
+                            <tr>
+                                <td>{{ item.patient }}</td>
+                                <td>{{ item.reference }}</td>
+                                <td>{{ item.method }}</td>
+                                <td class="text-nowrap">{{ item.date|date:"M d, Y" }}</td>
+                                <td class="text-end text-nowrap money-value">UGX {{ item.amount|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted py-4">No expenses recorded for this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="finance-mobile-list">
+                    {% for item in finance.expense_transactions %}
+                    <details class="finance-transaction">
+                        <summary>
+                            <span><strong>{{ item.reference }}</strong><small>{{ item.patient }} · {{ item.date|date:"M d, Y" }}</small></span>
+                            <strong class="money-value text-nowrap">UGX {{ item.amount|floatformat:0|intcomma }}</strong>
+                        </summary>
+                        <div class="finance-transaction-details"><div><strong>Status:</strong> {{ item.method }}</div></div>
+                    </details>
+                    {% empty %}
+                    <p class="text-muted p-3 mb-0">No expenses recorded for this period.</p>
+                    {% endfor %}
+                </div>
+            </details>
+        </div>
+        <div class="col-lg-4">
+            <article class="card finance-kpi h-100"><div class="card-body">
+                <span class="finance-kpi-label">Open balances</span>
+                <strong class="finance-kpi-value">UGX {{ finance.unpaid_balances|floatformat:0|intcomma }}</strong>
+                <small class="finance-kpi-secondary">Current unpaid bills and pharmacy sales</small>
+            </div></article>
         </div>
     </section>
 </main>
+{{ chart_data|json_script:"finance-chart-data" }}
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.querySelectorAll('[data-finance-tab]').forEach(function (tab) {
-        tab.addEventListener('click', function () {
-            document.querySelectorAll('[data-finance-tab]').forEach(function (button) {
-                var selected = button === tab;
-                button.classList.toggle('is-active', selected);
-                button.setAttribute('aria-selected', selected ? 'true' : 'false');
-                button.tabIndex = selected ? 0 : -1;
-                document.getElementById(button.getAttribute('aria-controls')).hidden = !selected;
-            });
+    (function () {
+        var points = JSON.parse(document.getElementById('finance-chart-data').textContent);
+        var values = points.reduce(function (all, point) {
+            all.push(point.income, point.expense);
+            return all;
+        }, []);
+        var maxValue = Math.max.apply(null, values);
+        var numberFormat = new Intl.NumberFormat('en-UG', { maximumFractionDigits: 0 });
+        var chart = new Chart(document.getElementById('income-expense-chart'), {
+            type: 'bar',
+            data: {
+                labels: points.map(function (point) { return point.label; }),
+                datasets: [
+                    {
+                        label: 'Income',
+                        data: points.map(function (point) { return point.income; }),
+                        backgroundColor: '#3478c8',
+                        borderRadius: 3,
+                        maxBarThickness: 18
+                    },
+                    {
+                        label: 'Expenses',
+                        data: points.map(function (point) { return point.expense; }),
+                        backgroundColor: '#d9534f',
+                        borderRadius: 3,
+                        maxBarThickness: 18
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return context.dataset.label + ': UGX ' + numberFormat.format(context.parsed.y || 0);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            autoSkip: true,
+                            maxTicksLimit: points.length > 14 ? 8 : points.length,
+                            maxRotation: 0
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grace: maxValue > 0 ? '10%' : 0,
+                        ticks: {
+                            callback: function (value) {
+                                return 'UGX ' + numberFormat.format(value);
+                            }
+                        }
+                    }
+                }
+            }
         });
-    });
+    }());
 </script>
 {% endblock %}

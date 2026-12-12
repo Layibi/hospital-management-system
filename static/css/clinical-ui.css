@@ -688,44 +688,75 @@ footer {
     }
 }
 
-.financial-overview-page .financial-page-header {
+.financial-overview-page .financial-page-heading {
+    margin-bottom: 1rem;
+}
+
+.finance-chart-card {
+    overflow: hidden;
+}
+
+.finance-chart-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.25rem;
 }
 
-.finance-period-switch {
+.finance-chart-period {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 0.4rem;
 }
 
-.finance-tabs {
-    display: flex;
-    gap: 1.25rem;
-    border-bottom: 1px solid #dce3e8;
-    margin-bottom: 1rem;
-}
-
-.finance-tab {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    border-bottom: 2px solid transparent;
+.finance-chart-period label {
     color: #64748b;
+    font-size: 0.875rem;
     font-weight: 600;
-    padding: 0.7rem 0.25rem;
 }
 
-.finance-tab.is-active {
-    border-bottom-color: #2563a6;
-    color: #1d4f7a;
+.finance-chart-period select {
+    min-width: 130px;
 }
 
-.finance-tab:focus-visible,
-.finance-period-switch a:focus-visible {
+.finance-chart-legend {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    color: #475569;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.finance-chart-legend > span {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+}
+
+.finance-legend-swatch {
+    border-radius: 2px;
+    display: inline-block;
+    height: 0.7rem;
+    width: 0.7rem;
+}
+
+.finance-legend-income {
+    background: #3478c8;
+}
+
+.finance-legend-expense {
+    background: #d9534f;
+}
+
+.finance-chart-wrap {
+    height: 350px;
+    max-width: 100%;
+    position: relative;
+    width: 100%;
+}
+
+.finance-chart-period select:focus-visible {
     outline: 2px solid #2563a6;
     outline-offset: 2px;
 }
@@ -736,18 +767,17 @@ footer {
 }
 
 @media (max-width: 575.98px) {
-    .financial-overview-page .financial-page-header {
+    .finance-chart-header {
         align-items: flex-start;
         flex-direction: column;
     }
 
-    .finance-period-switch {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .finance-chart-period {
+        justify-content: space-between;
         width: 100%;
     }
 
-    .finance-period-switch .btn {
-        white-space: nowrap;
+    .finance-chart-wrap {
+        height: 280px;
     }
 }
