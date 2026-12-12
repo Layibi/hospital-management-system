@@ -41,11 +41,17 @@
                 <div class="card-body">
                     <span class="finance-kpi-label">Restock received · 30 days</span>
                     <strong class="finance-kpi-value">UGX {{ finance.restock_received_30d|floatformat:0|intcomma }}</strong>
-                    <small class="finance-kpi-secondary">Received pharmacy purchases, not a general expense ledger</small>
+                    <small class="finance-kpi-secondary">Received value · UGX {{ finance.restock_unpaid|floatformat:0|intcomma }} marked unpaid</small>
                 </div>
             </article>
         </div>
     </div>
+    <p class="finance-billed-summary small text-muted">
+        Invoices billed: today <strong class="money-value">UGX {{ finance.billed_today|floatformat:0|intcomma }}</strong>
+        · last 30 days <strong class="money-value">UGX {{ finance.billed_30d|floatformat:0|intcomma }}</strong>.
+        Restock records are procurement values; this system does not yet track general operating expenses.
+        Billing and pharmacy are separate ledgers and are added as recorded; transactions posted to both may be counted twice.
+    </p>
 
     <div class="row g-3 mt-1">
         <div class="col-lg-4">
@@ -138,6 +144,7 @@
                 <summary class="card-header">Discounts and financial exceptions</summary>
                 <div class="card-body">
                     <p class="mb-2"><strong>Recorded discounts · 30 days:</strong> <span class="money-value">UGX {{ finance.discounts_30d|floatformat:0|intcomma }}</span></p>
+                    <p class="small"><strong>Received pharmacy purchases marked unpaid:</strong> <span class="money-value">UGX {{ finance.restock_unpaid|floatformat:0|intcomma }}</span></p>
                     {% for item in finance.recent_discounts %}
                     <div class="d-flex justify-content-between gap-3 py-2 border-bottom small">
                         <span>{{ item.source }} · {{ item.reference }}<br><span class="text-muted">{{ item.patient }} · {{ item.date|date:"M d, Y" }}</span></span>

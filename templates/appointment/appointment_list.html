@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Appointments{% endblock %}
 
@@ -52,7 +53,7 @@
                         <option value="">All Doctors</option>
                         {% for doctor in doctors %}
                         <option value="{{ doctor.id }}" {% if doctor_filter == doctor.id|stringformat:"i" %}selected{% endif %}>
-                            Dr. {{ doctor.get_full_name }}
+                            {{ doctor.get_full_name|doctor_name }}
                         </option>
                         {% endfor %}
                     </select>
@@ -91,7 +92,7 @@
                             <td class="appointment-time">{{ appointment.date|date:"M d, Y" }}</td>
                             <td class="appointment-time">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
                             <td>{{ appointment.patient.full_name }}</td>
-                            <td>Dr. {{ appointment.doctor.get_full_name }}</td>
+                            <td>{{ appointment.doctor.get_full_name|doctor_name }}</td>
                             <td>{{ appointment.get_appointment_type_display }}</td>
                             <td>
                                 <span class="badge {% if appointment.status == 'SCHEDULED' %}bg-primary

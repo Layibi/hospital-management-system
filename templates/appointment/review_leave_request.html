@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load crispy_forms_tags %}
+{% load name_formatting %}
 
 {% block title %}Review Leave Request{% endblock %}
 
@@ -27,7 +28,7 @@
                         <div class="col-md-6">
                             <dl>
                                 <dt>Doctor</dt>
-                                <dd>Dr. {{ leave_request.doctor.get_full_name }}</dd>
+                                <dd>{{ leave_request.doctor.get_full_name|doctor_name }}</dd>
                                 
                                 <dt>Date Range</dt>
                                 <dd>
@@ -148,7 +149,7 @@
                         {% endif %}
                         
                         <div>
-                            <h5 class="mb-0">Dr. {{ leave_request.doctor.get_full_name }}</h5>
+                            <h5 class="mb-0">{{ leave_request.doctor.get_full_name|doctor_name }}</h5>
                             <p class="text-muted mb-0">{{ leave_request.doctor.specialization|default:"General Practitioner" }}</p>
                         </div>
                     </div>

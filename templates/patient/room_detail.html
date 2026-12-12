@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Room {{ room.room_number }} Details{% endblock %}
 
@@ -134,7 +135,7 @@
                             </div>
                             <div class="mb-2">
                                 <strong>Doctor:</strong><br>
-                                Dr. {{ bed.current_admission.admitting_doctor.get_full_name }}
+                                {{ bed.current_admission.admitting_doctor.get_full_name|doctor_name }}
                             </div>
                             {% endif %}
                             

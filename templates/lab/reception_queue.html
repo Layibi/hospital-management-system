@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load humanize %}
+{% load name_formatting %}
 
 {% block title %}Pending Lab Orders{% endblock %}
 
@@ -15,7 +16,7 @@
             <div class="border rounded p-3 mb-3">
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div><strong>Order #{{ order.id }}</strong> · {{ order.patient.full_name }} ({{ order.patient.patient_id }})
-                        <div class="small text-muted">{% if order.ordered_by %}Requested by Dr. {{ order.ordered_by.get_full_name }}{% else %}Walk-in request{% endif %} · {{ order.created_at|date:"M d, Y g:i A" }}</div>
+                        <div class="small text-muted">{% if order.ordered_by %}Requested by {{ order.ordered_by.get_full_name|doctor_name }}{% else %}Walk-in request{% endif %} · {{ order.created_at|date:"M d, Y g:i A" }}</div>
                     </div>
                     <form method="post" action="{% url 'lab:confirm_payment' order.id %}">
                         {% csrf_token %}<button class="btn btn-success" type="submit">Confirm Payment</button>

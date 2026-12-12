@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Patient Admission Details{% endblock %}
 
@@ -174,12 +175,12 @@
                     <div class="d-flex mb-4">
                         {% if admission.admitting_doctor.profile_picture %}
                         <div class="me-3">
-                            <img src="{{ admission.admitting_doctor.profile_picture.url }}" alt="Dr. {{ admission.admitting_doctor.get_full_name }}" 
+                            <img src="{{ admission.admitting_doctor.profile_picture.url }}" alt="{{ admission.admitting_doctor.get_full_name|doctor_name }}"
                                 class="img-fluid rounded-circle" style="width: 50px; height: 50px;">
                         </div>
                         {% endif %}
                         <div>
-                            <h6 class="mb-0">Dr. {{ admission.admitting_doctor.get_full_name }}</h6>
+                            <h6 class="mb-0">{{ admission.admitting_doctor.get_full_name|doctor_name }}</h6>
                             <p class="text-muted mb-0">{{ admission.admitting_doctor.get_specialization_display|default:"General Practice" }}</p>
                             {% if admission.doctor_availability_time and admission.doctor_availability_time > now %}
                             <p class="text-danger mb-0"><small>Unavailable until {{ admission.doctor_availability_time|time:"g:i A" }}</small></p>

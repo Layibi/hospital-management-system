@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Manage Prescriptions{% endblock %}
 
@@ -57,7 +58,7 @@
                             <td>
                                 <a href="{% url 'patient_detail' record.patient.id %}">{{ record.patient.full_name }}</a>
                             </td>
-                            <td>Dr. {{ record.doctor.get_full_name }}</td>
+                            <td>{{ record.doctor.get_full_name|doctor_name }}</td>
                             <td>{{ record.diagnosis|truncatechars:50 }}</td>
                             <td>
                                 <a href="{% url 'nurse_prescription_detail' record.id %}" class="btn btn-sm btn-primary">

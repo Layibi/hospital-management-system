@@ -2,6 +2,7 @@
 {% load static %}
 {% load humanize %}
 {% load crispy_forms_tags %}
+{% load name_formatting %}
 
 {% block title %}Appointment Details{% endblock %}
 
@@ -40,7 +41,7 @@
                         </div>
                         <div class="col-md-6">
                             <h5 class="border-bottom pb-2">Doctor Information</h5>
-                            <p><strong>Name:</strong> <span class="appointment-value">{% if appointment.doctor.get_full_name %}Dr. {{ appointment.doctor.get_full_name }}{% else %}Not assigned{% endif %}</span></p>
+                            <p><strong>Name:</strong> <span class="appointment-value">{% if appointment.doctor.get_full_name %}{{ appointment.doctor.get_full_name|doctor_name }}{% else %}Not assigned{% endif %}</span></p>
                             <p><strong>Specialization:</strong> <span class="appointment-value">{{ doctor_specialization_display }}</span></p>
                         </div>
                     </div>

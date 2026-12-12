@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load crispy_forms_tags %}
+{% load name_formatting %}
 
 {% block title %}Medical Records{% endblock %}
 
@@ -51,7 +52,7 @@
                                                         <option value="">All Doctors</option>
                                                         {% for doctor in doctors %}
                                                         <option value="{{ doctor.id }}" {% if request.GET.doctor == doctor.id|stringformat:"s" %}selected{% endif %}>
-                                                            Dr. {{ doctor.get_full_name }}
+                                                            {{ doctor.get_full_name|doctor_name }}
                                                         </option>
                                                         {% endfor %}
                                                     </select>
@@ -120,7 +121,7 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <p class="text-xs font-weight-bold mb-0">Dr. {{ record.doctor.get_full_name }}</p>
+                                        <p class="text-xs font-weight-bold mb-0">{{ record.doctor.get_full_name|doctor_name }}</p>
                                         <p class="text-xs text-secondary mb-0">{{ record.doctor.specialization }}</p>
                                     </td>
                                     <td>

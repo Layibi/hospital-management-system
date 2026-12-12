@@ -68,7 +68,7 @@
         </div>
         <div class="card-body">
             {% if patients %}
-            <div class="table-responsive">
+            <div class="table-responsive desktop-record-table">
                 <table class="table table-striped table-hover">
                     <thead class="table-light">
                         <tr>
@@ -112,6 +112,30 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+            <div class="mobile-record-list">
+                {% for patient in patients %}
+                <article class="mobile-record-card">
+                    <div class="record-primary">
+                        {{ patient.first_name }} {{ patient.last_name }}
+                        <div class="record-meta">{{ patient.patient_id }} · {{ patient.age }} · {{ patient.gender }}</div>
+                    </div>
+                    <div class="record-actions">
+                        <a href="{% url 'patient_detail' patient.pk %}" class="btn btn-sm btn-outline-primary">View patient</a>
+                        {% if request.user.is_receptionist %}
+                        <a href="{% url 'patient_update' patient.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        {% endif %}
+                    </div>
+                    <details>
+                        <summary class="small text-primary">Contact and registration details</summary>
+                        <div class="record-details">
+                            <div><strong>Phone:</strong> {{ patient.phone|default:"Not provided" }}</div>
+                            <div><strong>Email:</strong> {{ patient.email|default:"Not provided" }}</div>
+                            <div><strong>Registered:</strong> {{ patient.registration_date|date:"M d, Y" }}</div>
+                        </div>
+                    </details>
+                </article>
+                {% endfor %}
             </div>
             {% else %}
             <div class="text-center py-5">

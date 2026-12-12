@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Nurse Dashboard{% endblock %}
 
@@ -119,7 +120,7 @@
                                 <tr>
                                     <td>{{ appointment.start_time|time:"g:i A" }}</td>
                                     <td>{{ appointment.patient.full_name }}</td>
-                                    <td>Dr. {{ appointment.doctor.get_full_name }}</td>
+                                    <td>{{ appointment.doctor.get_full_name|doctor_name }}</td>
                                     <td>{{ appointment.get_appointment_type_display }}</td>
                                     <td>
                                         <span class="badge {% if appointment.status == 'SCHEDULED' %}bg-warning{% elif appointment.status == 'COMPLETED' %}bg-success{% elif appointment.status == 'CANCELED' %}bg-danger{% else %}bg-info{% endif %}">

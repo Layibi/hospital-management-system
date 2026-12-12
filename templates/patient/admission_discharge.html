@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Discharge Patient{% endblock %}
 
@@ -85,7 +86,7 @@
                         </tr>
                         <tr>
                             <th>Doctor:</th>
-                            <td>Dr. {{ admission.admitting_doctor.get_full_name }}</td>
+                            <td>{{ admission.admitting_doctor.get_full_name|doctor_name }}</td>
                         </tr>
                         <tr>
                             <th>Diagnosis:</th>

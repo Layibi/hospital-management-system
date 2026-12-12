@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Pharmacy Dashboard{% endblock %}
 
@@ -119,7 +120,7 @@
                                 <tr>
                                     <td>{{ prescription.date|date:"M d, Y" }}</td>
                                     <td>{{ prescription.patient.full_name }}</td>
-                                    <td>Dr. {{ prescription.doctor.get_full_name }}</td>
+                                    <td>{{ prescription.doctor.get_full_name|doctor_name }}</td>
                                     <td>{{ prescription.medications_count }} item(s)</td>
                                     <td>
                                         <span class="badge bg-info">{{ prescription.status }}</span>

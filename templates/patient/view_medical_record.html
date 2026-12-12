@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}View Medical Record{% endblock %}
 
@@ -80,12 +81,12 @@
                                 <div class="card-body">
                                     <div class="d-flex align-items-center mb-3">
                                         {% if record.doctor.profile_picture %}
-                                        <img src="{{ record.doctor.profile_picture.url }}" class="avatar avatar-lg me-3" alt="Dr. {{ record.doctor.get_full_name }}">
+                                        <img src="{{ record.doctor.profile_picture.url }}" class="avatar avatar-lg me-3" alt="{{ record.doctor.get_full_name|doctor_name }}">
                                         {% else %}
                                         <div class="avatar avatar-lg me-3 bg-gradient-info">{{ record.doctor.get_initials }}</div>
                                         {% endif %}
                                         <div>
-                                            <h6 class="mb-0">Dr. {{ record.doctor.get_full_name }}</h6>
+                                            <h6 class="mb-0">{{ record.doctor.get_full_name|doctor_name }}</h6>
                                             <p class="text-sm text-secondary mb-0">{{ record.doctor.specialization }}</p>
                                             <p class="text-sm text-secondary mb-0">
                                                 <i class="fas fa-envelope me-1"></i>{{ record.doctor.email }}

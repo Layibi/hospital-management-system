@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Patient Admissions{% endblock %}
 
@@ -101,7 +102,7 @@
                         <option value="">All Doctors</option>
                         {% for doctor in doctors %}
                         <option value="{{ doctor.id }}" {% if doctor_filter|stringformat:"s" == doctor.id|stringformat:"s" %}selected{% endif %}>
-                            Dr. {{ doctor.get_full_name }}
+                            {{ doctor.get_full_name|doctor_name }}
                         </option>
                         {% endfor %}
                     </select>
@@ -143,7 +144,7 @@
 
     <div class="card shadow">
         <div class="card-body">
-            <div class="table-responsive">
+            <div class="table-responsive desktop-record-table">
                 <table class="table table-hover">
                     <thead>
                         <tr>
@@ -174,7 +175,7 @@
                                 </div>
                             </td>
                             <td>
-                                Dr. {{ admission.admitting_doctor.get_full_name }}
+                                {{ admission.admitting_doctor.get_full_name|doctor_name }}
                                 <div class="small text-muted">{{ admission.admitting_doctor.get_specialization_display }}</div>
                             </td>
                             <td>
@@ -226,6 +227,43 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+            <div class="mobile-record-list">
+                {% for admission in admissions %}
+                <article class="mobile-record-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="record-primary">
+                            {{ admission.patient.full_name }}
+                            <div class="record-meta">{{ admission.patient.patient_id }} &middot; {{ admission.admission_date|date:"M d, Y" }}</div>
+                        </div>
+                        {% if admission.discharge_date %}
+                            <span class="badge bg-secondary">Discharged</span>
+                        {% elif admission.is_critical %}
+                            <span class="badge bg-danger">Critical</span>
+                        {% else %}
+                            <span class="badge bg-success">Active</span>
+                        {% endif %}
+                    </div>
+                    <div class="record-actions">
+                        <a href="{% url 'admission_detail' admission.id %}" class="btn btn-sm btn-outline-primary">View admission</a>
+                        {% if not admission.discharge_date and user.is_doctor %}
+                        <a href="{% url 'admission_discharge' admission.id %}" class="btn btn-sm btn-outline-secondary">Discharge</a>
+                        {% endif %}
+                    </div>
+                    <details>
+                        <summary class="small text-primary">Ward and care details</summary>
+                        <div class="record-details">
+                            <div><strong>Doctor:</strong> {{ admission.admitting_doctor.get_full_name }}{% if admission.admitting_doctor.get_specialization_display %} · {{ admission.admitting_doctor.get_specialization_display }}{% endif %}</div>
+                            <div><strong>Room / bed:</strong> {% if admission.bed %}Room {{ admission.bed.room.room_number }}, Bed {{ admission.bed.bed_number }}, Floor {{ admission.bed.room.floor }}{% else %}Not assigned{% endif %}</div>
+                            <div><strong>Admission type:</strong> {{ admission.get_admission_type_display }}</div>
+                            <div><strong>Admitted:</strong> {{ admission.admission_date|date:"M d, Y g:i A" }}</div>
+                            {% if admission.discharge_date %}<div><strong>Discharged:</strong> {{ admission.discharge_date|date:"M d, Y" }}</div>{% endif %}
+                        </div>
+                    </details>
+                </article>
+                {% empty %}
+                <p class="text-muted p-3 mb-0">No admissions match these filters.</p>
+                {% endfor %}
             </div>
         </div>
     </div>

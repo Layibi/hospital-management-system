@@ -122,11 +122,11 @@ def hospital_analytics():
 
 def financial_analytics():
     """Return recorded billing, pharmacy collection, and restock figures."""
-    from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+    from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum
     from django.utils import timezone
 
     from billing.models import Bill, BillItem, Payment
-    from pharmacy.models import Purchase, Sale
+    from pharmacy.models import Purchase, Sale, SaleItem
 
     now = timezone.now()
     today = timezone.localdate()
@@ -199,10 +199,17 @@ def financial_analytics():
         Sale.objects.filter(sale_date__gte=thirty_days_ago, discount__gt=0),
         'discount',
     )
+    sale_item_discounts = total(
+        SaleItem.objects.filter(sale__sale_date__gte=thirty_days_ago),
+        'discount',
+    )
+    sale_discounts += sale_item_discounts
     recent_discount_items = []
     for bill in Bill.objects.filter(
         bill_date__gte=thirty_days_ago_date,
         discount__gt=0,
+    ).exclude(
+        status=Bill.CANCELLED,
     ).select_related('patient').order_by('-bill_date')[:5]:
         recent_discount_items.append({
             'reference': bill.bill_number,
@@ -213,12 +220,13 @@ def financial_analytics():
         })
     for sale in Sale.objects.filter(
         sale_date__gte=thirty_days_ago,
-        discount__gt=0,
+    ).annotate(item_discounts=Sum('items__discount')).filter(
+        Q(discount__gt=0) | Q(item_discounts__gt=0),
     ).select_related('patient').order_by('-sale_date')[:5]:
         recent_discount_items.append({
             'reference': sale.invoice_number or 'Pharmacy sale',
             'patient': sale.patient.full_name if sale.patient else 'Walk-in',
-            'amount': sale.discount,
+            'amount': sale.discount + (sale.item_discounts or zero),
             'date': sale.sale_date,
             'source': 'Pharmacy discount',
         })

@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Prescriptions | Pharmacy{% endblock %}
 
@@ -45,7 +46,7 @@
                                 {{ record.patient.get_full_name }}
                             </a>
                         </td>
-                        <td>Dr. {{ record.doctor.get_full_name }}</td>
+                        <td>{{ record.doctor.get_full_name|doctor_name }}</td>
                         <td>{{ record.created_at|date:"M d, Y" }}</td>
                         <td>{{ record.diagnosis|truncatechars:30 }}</td>
                         <td>{{ record.prescription|truncatechars:40 }}</td>
@@ -131,7 +132,7 @@
                 <div>
                     <a href="{% url 'patient_detail' line.patient_id %}"><strong>{{ line.patient.full_name }}</strong></a>
                     <span class="ms-2">{{ line.medication_name }} {{ line.strength }} · {{ line.dosage_form }}</span>
-                    <div class="small text-muted">Dr. {{ line.doctor.get_full_name }} · {{ line.dosage }}, {{ line.get_frequency_display }} for {{ line.duration }} {{ line.get_duration_unit_display|lower }}</div>
+                    <div class="small text-muted">{{ line.doctor.get_full_name|doctor_name }} · {{ line.dosage }}, {{ line.get_frequency_display }} for {{ line.duration }} {{ line.get_duration_unit_display|lower }}</div>
                 </div>
                 {% if line.is_from_inventory %}<span class="badge bg-success">Stock linked</span>
                 {% elif line.is_unavailable_form %}<span class="badge bg-warning text-dark">External: unavailable form/strength</span>

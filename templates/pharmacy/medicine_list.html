@@ -119,7 +119,7 @@
         </div>
         <div class="card-body">
             {% if page_obj %}
-            <div class="table-responsive">
+            <div class="table-responsive desktop-record-table">
                 <table class="table table-hover">
                     <thead class="table-light">
                         <tr>
@@ -188,6 +188,42 @@
                         {% endfor %}
                     </tbody>
                 </table>
+            </div>
+            <div class="mobile-record-list">
+                {% for medicine in page_obj %}
+                <article class="mobile-record-card">
+                    <div class="d-flex justify-content-between align-items-start gap-2">
+                        <div class="record-primary">
+                            {{ medicine.name }}
+                            <div class="record-meta">Stock: {{ medicine.stock_quantity }}</div>
+                        </div>
+                        {% if medicine.is_expired %}
+                            <span class="badge bg-danger">Expired</span>
+                        {% elif medicine.is_low_stock %}
+                            <span class="badge bg-warning">Low stock</span>
+                        {% else %}
+                            <span class="badge bg-success">In stock</span>
+                        {% endif %}
+                    </div>
+                    <div class="record-actions">
+                        <a href="{% url 'medicine_detail' medicine.id %}" class="btn btn-sm btn-outline-primary">View</a>
+                        {% if user.is_pharmacist or user.role == 'ADMIN' %}
+                        <a href="{% url 'edit_medicine' medicine.id %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                        {% endif %}
+                    </div>
+                    <details>
+                        <summary class="small text-primary">Medicine details</summary>
+                        <div class="record-details">
+                            <div><strong>Generic name:</strong> {{ medicine.generic_name|default:"Not provided" }}</div>
+                            <div><strong>Category:</strong> {{ medicine.category.name }}</div>
+                            <div><strong>Strength / form:</strong> {{ medicine.strength|default:"--" }} · {{ medicine.dosage_form|default:"--" }}</div>
+                            <div><strong>Selling price:</strong> UGX {{ medicine.selling_price|floatformat:0|intcomma }}</div>
+                            <div><strong>Expiry:</strong> {{ medicine.expiry_date|date:"M d, Y"|default:"Not recorded" }}</div>
+                            <div><strong>Manufacturer:</strong> {{ medicine.manufacturer|default:"Not recorded" }}</div>
+                        </div>
+                    </details>
+                </article>
+                {% endfor %}
             </div>
             
             <!-- Pagination -->

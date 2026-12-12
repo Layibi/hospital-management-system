@@ -54,7 +54,6 @@ class UserUpdateForm(forms.ModelForm):
         model = User
         fields = ['username', 'first_name', 'last_name', 'email', 'phone_number', 
                  'address', 'profile_picture', 'qualification', 'years_of_experience',
-                 'can_view_finances',
                  # Doctor fields
                  'specialization', 'doctor_license_number', 'is_available',
                  # Nurse fields
@@ -146,6 +145,7 @@ class AdminUserUpdateForm(UserChangeForm):
                  'nurse_license_number', 'nursing_specialty', 'is_head_nurse',
                  # Pharmacist fields
                  'pharmacist_license_number', 'pharmacy_certification',
+                 'can_view_finances',
                  # Administrative fields
                  'is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions']
         

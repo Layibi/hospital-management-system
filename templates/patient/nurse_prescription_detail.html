@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load name_formatting %}
 
 {% block title %}Prescription Details{% endblock %}
 
@@ -48,7 +49,7 @@
                         <div class="col-md-6">
                             <h5 class="mb-3">Record Details</h5>
                             <p><strong>Record Date:</strong> {{ record.report_date|date:"F d, Y H:i" }}</p>
-                            <p><strong>Doctor:</strong> Dr. {{ record.doctor.get_full_name }}</p>
+                            <p><strong>Doctor:</strong> {{ record.doctor.get_full_name|doctor_name }}</p>
                             <p><strong>Diagnosis:</strong> {{ record.diagnosis }}</p>
                             {% if record.blood_pressure or record.temperature or record.weight %}
                             <p><strong>Vitals:</strong> 

@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static humanize %}
 
 {% block title %}Process Admission Request #{{ admission_request.id }}{% endblock %}
 
@@ -120,7 +120,7 @@
                                                     <td>{{ bed.room.room_number }}-{{ bed.bed_number }}</td>
                                                     <td>{{ bed.room.floor }}</td>
                                                     <td>{{ bed.room.get_room_type_display }}</td>
-                                                    <td>₹{{ bed.room.daily_rate }}</td>
+                                                    <td class="text-nowrap">UGX {{ bed.room.daily_rate|floatformat:0|intcomma }}</td>
                                                     <td>{{ bed.room.amenities|truncatechars:30 }}</td>
                                                 </tr>
                                                 {% endfor %}

@@ -1,3 +1,4 @@
+{% load name_formatting %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -297,7 +298,7 @@
             <div class="doctor-details">
                 <div class="info-row">
                     <span class="label">Attending Physician:</span>
-                    <span class="value">Dr. {{ record.doctor.get_full_name }}</span>
+                    <span class="value">{{ record.doctor.get_full_name|doctor_name }}</span>
                 </div>
                 <div class="info-row">
                     <span class="label">Specialization:</span>
@@ -447,7 +448,7 @@
         </div>
         <div class="doctor-signature">
             <div class="signature-line"></div>
-            <div class="doctor-name">Dr. {{ record.doctor.get_full_name }}</div>
+            <div class="doctor-name">{{ record.doctor.get_full_name|doctor_name }}</div>
             <div>{{ record.doctor.specialization }}</div>
             <div>License #: MD-12345</div>
         </div>

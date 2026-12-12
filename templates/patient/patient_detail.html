@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load crispy_forms_tags %}
+{% load name_formatting %}
 
 {% block title %}Patient Details{% endblock %}
 
@@ -145,7 +146,7 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span class="fw-bold">Admitting Doctor:</span>
-                            <span>Dr. {{ current_admission.admitting_doctor.get_full_name }}</span>
+                            <span>{{ current_admission.admitting_doctor.get_full_name|doctor_name }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span class="fw-bold">Diagnosis:</span>
@@ -244,7 +245,7 @@
                                 {% for record in medical_records %}
                                 <tr>
                                     <td>{{ record.report_date|date:"M d, Y" }}</td>
-                                    <td>Dr. {{ record.doctor.get_full_name }}</td>
+                                    <td>{{ record.doctor.get_full_name|doctor_name }}</td>
                                     <td>{{ record.diagnosis|truncatechars:40 }}</td>
                                     <td>
                                         <a href="{% url 'view_medical_record' record.id %}" class="btn btn-sm btn-outline-primary">
@@ -296,7 +297,7 @@
                                 <tr>
                                     <td>{{ admission.admission_date|date:"M d, Y" }}</td>
                                     <td>{{ admission.discharge_date|date:"M d, Y"|default:"N/A" }}</td>
-                                    <td>Dr. {{ admission.admitting_doctor.get_full_name }}</td>
+                                    <td>{{ admission.admitting_doctor.get_full_name|doctor_name }}</td>
                                     <td>{{ admission.diagnosis|truncatechars:30 }}</td>
                                     <td>
                                         <a href="{% url 'admission_detail' admission.id %}" class="btn btn-sm btn-outline-primary">
