@@ -120,7 +120,7 @@ def hospital_analytics():
     }
 
 
-def financial_analytics():
+def financial_analytics(days=30):
     """Return recorded billing, pharmacy collection, and restock figures."""
     from django.db.models import DecimalField, ExpressionWrapper, F, Q, Sum
     from django.utils import timezone
@@ -128,20 +128,24 @@ def financial_analytics():
     from billing.models import Bill, BillItem, Payment
     from pharmacy.models import Purchase, Sale, SaleItem
 
-    now = timezone.now()
     today = timezone.localdate()
-    thirty_days_ago = now - timedelta(days=30)
-    thirty_days_ago_date = thirty_days_ago.date()
+    period_start = today - timedelta(days=days - 1)
     zero = Decimal('0')
 
     def total(queryset, field):
         return queryset.aggregate(value=Sum(field))['value'] or zero
 
     paid_sales = Sale.objects.filter(payment_status__iexact='paid')
-    recent_payments = Payment.objects.filter(payment_date__gte=thirty_days_ago)
-    recent_paid_sales = paid_sales.filter(sale_date__gte=thirty_days_ago)
+    recent_payments = Payment.objects.filter(
+        payment_date__date__gte=period_start,
+        payment_date__date__lte=today,
+    )
+    recent_paid_sales = paid_sales.filter(
+        sale_date__date__gte=period_start,
+        sale_date__date__lte=today,
+    )
     billable = Bill.objects.exclude(status=Bill.CANCELLED)
-    recent_bills = billable.filter(bill_date__gte=thirty_days_ago_date)
+    recent_bills = billable.filter(bill_date__gte=period_start, bill_date__lte=today)
     bill_net_amount = ExpressionWrapper(
         F('total_amount') - F('discount'),
         output_field=DecimalField(max_digits=12, decimal_places=2),
@@ -191,22 +195,31 @@ def financial_analytics():
 
     received_purchases = Purchase.objects.filter(status=Purchase.RECEIVED)
     recent_received_purchases = received_purchases.filter(
-        purchase_date__gte=thirty_days_ago_date,
+        purchase_date__gte=period_start,
+        purchase_date__lte=today,
     )
 
     bill_discounts = total(recent_bills, 'discount')
     sale_discounts = total(
-        Sale.objects.filter(sale_date__gte=thirty_days_ago, discount__gt=0),
+        Sale.objects.filter(
+            sale_date__date__gte=period_start,
+            sale_date__date__lte=today,
+            discount__gt=0,
+        ),
         'discount',
     )
     sale_item_discounts = total(
-        SaleItem.objects.filter(sale__sale_date__gte=thirty_days_ago),
+        SaleItem.objects.filter(
+            sale__sale_date__date__gte=period_start,
+            sale__sale_date__date__lte=today,
+        ),
         'discount',
     )
     sale_discounts += sale_item_discounts
     recent_discount_items = []
     for bill in Bill.objects.filter(
-        bill_date__gte=thirty_days_ago_date,
+        bill_date__gte=period_start,
+        bill_date__lte=today,
         discount__gt=0,
     ).exclude(
         status=Bill.CANCELLED,
@@ -219,7 +232,8 @@ def financial_analytics():
             'source': 'Bill discount',
         })
     for sale in Sale.objects.filter(
-        sale_date__gte=thirty_days_ago,
+        sale_date__date__gte=period_start,
+        sale_date__date__lte=today,
     ).annotate(item_discounts=Sum('items__discount')).filter(
         Q(discount__gt=0) | Q(item_discounts__gt=0),
     ).select_related('patient').order_by('-sale_date')[:5]:
@@ -233,8 +247,9 @@ def financial_analytics():
     recent_discount_items.sort(key=lambda item: item['date'].isoformat(), reverse=True)
 
     transactions = []
-    for payment in Payment.objects.select_related('bill', 'bill__patient').order_by('-payment_date')[:5]:
+    for payment in recent_payments.select_related('bill', 'bill__patient').order_by('-payment_date')[:5]:
         transactions.append({
+            'category': 'income',
             'date': payment.payment_date,
             'kind': 'Bill payment',
             'reference': payment.receipt_number,
@@ -242,8 +257,9 @@ def financial_analytics():
             'method': payment.get_payment_method_display(),
             'amount': payment.amount,
         })
-    for sale in Sale.objects.select_related('patient').order_by('-sale_date')[:5]:
+    for sale in recent_paid_sales.select_related('patient').order_by('-sale_date')[:5]:
         transactions.append({
+            'category': 'income',
             'date': sale.sale_date,
             'kind': 'Pharmacy sale',
             'reference': sale.invoice_number or 'Sale',
@@ -252,8 +268,9 @@ def financial_analytics():
             'status': sale.payment_status,
             'amount': sale.total,
         })
-    for purchase in received_purchases.select_related('supplier').order_by('-purchase_date')[:5]:
+    for purchase in recent_received_purchases.select_related('supplier').order_by('-purchase_date')[:5]:
         transactions.append({
+            'category': 'expense',
             'date': purchase.purchase_date,
             'kind': 'Received restock',
             'reference': purchase.invoice_number or 'Purchase',
@@ -270,22 +287,42 @@ def financial_analytics():
             'amount': row['amount'] or zero,
         }
         for row in BillItem.objects.filter(
-            bill__bill_date__gte=thirty_days_ago_date,
+            bill__bill_date__gte=period_start,
+            bill__bill_date__lte=today,
         ).exclude(
             bill__status=Bill.CANCELLED,
         ).values('item_type').annotate(amount=Sum('total_price')).order_by('item_type')
     ]
 
+    period_billing_collections = total(recent_payments, 'amount')
+    period_pharmacy_collections = total(recent_paid_sales, 'total')
+    period_restocks = total(recent_received_purchases, 'total_amount')
+    period_paid_restocks = total(
+        recent_received_purchases.filter(payment_status__iexact='paid'),
+        'total_amount',
+    )
     return {
+        'period_days': days,
+        'period_start': period_start,
+        'period_end': today,
         'collections_today': billing_collections_today + pharmacy_collections_today,
-        'collections_30d': billing_collections_30d + pharmacy_collections_30d,
+        'collections_30d': period_billing_collections + period_pharmacy_collections,
+        'collections_period': period_billing_collections + period_pharmacy_collections,
         'collections_all': billing_collections_all + pharmacy_collections_all,
-        'billing_collections_30d': billing_collections_30d,
-        'pharmacy_collections_30d': pharmacy_collections_30d,
+        'billing_collections_30d': period_billing_collections,
+        'pharmacy_collections_30d': period_pharmacy_collections,
+        'billing_collections_period': period_billing_collections,
+        'pharmacy_collections_period': period_pharmacy_collections,
         'billed_today': billable.filter(bill_date=today).aggregate(value=Sum(bill_net_amount))['value'] or zero,
         'billed_30d': recent_bills.aggregate(value=Sum(bill_net_amount))['value'] or zero,
         'unpaid_balances': unpaid_bill_balance + total(unpaid_pharmacy_sales, 'total'),
-        'restock_received_30d': total(recent_received_purchases, 'total_amount'),
+        'restock_received_30d': period_restocks,
+        'restock_received_period': period_restocks,
+        'restock_paid_period': period_paid_restocks,
+        'restock_unpaid_period': total(
+            recent_received_purchases.filter(payment_status__iexact='unpaid'),
+            'total_amount',
+        ),
         'restock_unpaid': total(received_purchases.filter(payment_status__iexact='unpaid'), 'total_amount'),
         'discounts_30d': bill_discounts + sale_discounts,
         'payment_methods': [
@@ -294,6 +331,8 @@ def financial_analytics():
         ],
         'billed_by_service': billed_by_service,
         'recent_transactions': transactions[:10],
+        'income_transactions': [item for item in transactions if item['category'] == 'income'][:10],
+        'expense_transactions': [item for item in transactions if item['category'] == 'expense'][:10],
         'recent_discounts': recent_discount_items[:8],
         'shift_tracking_available': False,
         'refund_tracking_available': False,

@@ -687,3 +687,67 @@ footer {
         padding: 11px;
     }
 }
+
+.financial-overview-page .financial-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.finance-period-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.finance-tabs {
+    display: flex;
+    gap: 1.25rem;
+    border-bottom: 1px solid #dce3e8;
+    margin-bottom: 1rem;
+}
+
+.finance-tab {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: #64748b;
+    font-weight: 600;
+    padding: 0.7rem 0.25rem;
+}
+
+.finance-tab.is-active {
+    border-bottom-color: #2563a6;
+    color: #1d4f7a;
+}
+
+.finance-tab:focus-visible,
+.finance-period-switch a:focus-visible {
+    outline: 2px solid #2563a6;
+    outline-offset: 2px;
+}
+
+.financial-overview-page .finance-kpi-value {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+@media (max-width: 575.98px) {
+    .financial-overview-page .financial-page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .finance-period-switch {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    .finance-period-switch .btn {
+        white-space: nowrap;
+    }
+}

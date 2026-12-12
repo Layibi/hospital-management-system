@@ -1,8 +1,12 @@
+from unittest.mock import patch
+
 from django.test import SimpleTestCase
+from django.test import RequestFactory
 
 from users.middleware import RoleBasedAccessMiddleware
 from users.models import User
 from users.templatetags.name_formatting import doctor_name
+from users.views.dashboard import financial_overview
 
 
 class FinanceAccessTests(SimpleTestCase):
@@ -35,6 +39,29 @@ class FinanceAccessTests(SimpleTestCase):
             'financial_overview',
             '/users/financial-overview/',
         ))
+
+    @patch('users.views.dashboard.render')
+    @patch('users.views.dashboard.financial_analytics')
+    def test_finance_overview_uses_selected_period(self, analytics, render):
+        request = RequestFactory().get('/users/financial-overview/', {'period': '90'})
+        request.user = User(role=User.ADMIN)
+        render.return_value = object()
+
+        financial_overview(request)
+
+        analytics.assert_called_once_with(days=90)
+        self.assertEqual(render.call_args.args[2]['selected_days'], 90)
+
+    @patch('users.views.dashboard.render')
+    @patch('users.views.dashboard.financial_analytics')
+    def test_finance_overview_defaults_invalid_period_to_30_days(self, analytics, render):
+        request = RequestFactory().get('/users/financial-overview/', {'period': '999'})
+        request.user = User(role=User.ADMIN)
+        render.return_value = object()
+
+        financial_overview(request)
+
+        analytics.assert_called_once_with(days=30)
 
 
 class DoctorNameFormattingTests(SimpleTestCase):
