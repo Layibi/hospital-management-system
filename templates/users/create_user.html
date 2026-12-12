@@ -90,6 +90,9 @@
                                 <div class="mb-3 finance-access-field">
                                     {{ form.can_view_finances|as_crispy_field }}
                                 </div>
+                                <div class="mb-3 payment-access-field">
+                                    {{ form.can_receive_payment|as_crispy_field }}
+                                </div>
                                 
                                 <div class="mb-3">
                                     {{ form.address|as_crispy_field }}
@@ -166,17 +169,26 @@
     document.addEventListener('DOMContentLoaded', function() {
         const roleSelect = document.getElementById('id_role');
         const financeAccess = document.getElementById('id_can_view_finances');
+        const paymentAccess = document.getElementById('id_can_receive_payment');
         const doctorFields = document.querySelectorAll('.doctor-field');
         const nurseFields = document.querySelectorAll('.nurse-field');
         const pharmacistFields = document.querySelectorAll('.pharmacist-field');
+        let wasAdmin = roleSelect.value === 'ADMIN';
         
         // Function to toggle role-specific fields visibility
         function toggleRoleFields() {
             const selectedRole = roleSelect.value;
-            financeAccess.disabled = selectedRole === 'ADMIN';
-            if (selectedRole === 'ADMIN') {
+            const isAdmin = selectedRole === 'ADMIN';
+            financeAccess.disabled = isAdmin;
+            paymentAccess.disabled = isAdmin;
+            if (isAdmin) {
                 financeAccess.checked = true;
+                paymentAccess.checked = true;
+            } else if (wasAdmin) {
+                financeAccess.checked = false;
+                paymentAccess.checked = false;
             }
+            wasAdmin = isAdmin;
             
             // Hide all role-specific fields first
             doctorFields.forEach(field => field.style.display = 'none');

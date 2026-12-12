@@ -9,7 +9,8 @@ class UserRegistrationForm(UserCreationForm):
     
     class Meta:
         model = User
-        fields = ['username', 'first_name', 'last_name', 'email', 'role', 'can_view_finances', 'phone_number', 
+        fields = ['username', 'first_name', 'last_name', 'email', 'role', 'can_view_finances',
+                 'can_receive_payment', 'phone_number',
                  'address', 'profile_picture', 'qualification', 'years_of_experience',
                  # Doctor fields
                  'specialization', 'doctor_license_number', 'is_available',
@@ -25,6 +26,7 @@ class UserRegistrationForm(UserCreationForm):
         for field_name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-control'
         self.fields['can_view_finances'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
+        self.fields['can_receive_payment'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
             
         if 'specialization' in self.fields:
             self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
@@ -145,7 +147,7 @@ class AdminUserUpdateForm(UserChangeForm):
                  'nurse_license_number', 'nursing_specialty', 'is_head_nurse',
                  # Pharmacist fields
                  'pharmacist_license_number', 'pharmacy_certification',
-                 'can_view_finances',
+                 'can_view_finances', 'can_receive_payment',
                  # Administrative fields
                  'is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions']
         
@@ -153,6 +155,7 @@ class AdminUserUpdateForm(UserChangeForm):
         super().__init__(*args, **kwargs)
         for field_name, field in self.fields.items():
             if field_name not in ['groups', 'user_permissions', 'is_active', 'can_view_finances',
+                                  'can_receive_payment',
                                   'is_staff', 'is_superuser', 'is_available', 'assigned_floors']:
                 field.widget.attrs['class'] = 'form-control'
                 
@@ -169,6 +172,10 @@ class AdminUserUpdateForm(UserChangeForm):
                 self.fields[field_name].widget.attrs['class'] = 'form-check-input'
         if 'can_view_finances' in self.fields:
             self.fields['can_view_finances'].widget = forms.CheckboxInput(
+                attrs={'class': 'form-check-input'}
+            )
+        if 'can_receive_payment' in self.fields:
+            self.fields['can_receive_payment'].widget = forms.CheckboxInput(
                 attrs={'class': 'form-check-input'}
             )
             

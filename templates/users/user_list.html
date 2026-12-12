@@ -67,6 +67,7 @@
                                 <th>Email</th>
                                 <th>Role</th>
                                 <th>Finance access</th>
+                                <th>Payment access</th>
                                 <th>Status</th>
                                 <th>Actions</th>
                             </tr>
@@ -114,6 +115,13 @@
                                         {% endif %}
                                     </td>
                                     <td>
+                                        {% if user.has_payment_access %}
+                                            <span class="badge bg-primary">Enabled</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">No access</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
                                         {% if user.is_active %}
                                             <span class="badge bg-success">Active</span>
                                         {% else %}
@@ -156,6 +164,7 @@
                                 <div><strong>Username:</strong> {{ user.username }}</div>
                                 <div><strong>Email:</strong> {{ user.email|default:"Not provided" }}</div>
                                 <div><strong>Finance access:</strong> {% if user.has_finance_access %}Enabled{% else %}Not enabled{% endif %}</div>
+                                <div><strong>Payment access:</strong> {% if user.has_payment_access %}Enabled{% else %}Not enabled{% endif %}</div>
                             </div>
                         </details>
                     </article>

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
+from django.db.models import Sum
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -170,13 +171,14 @@ def lab_dashboard(request):
 
 @login_required
 def reception_queue(request):
-    if not _is_reception(request.user):
-        messages.error(request, 'Only receptionists and administrators can manage lab payments.')
+    if not request.user.has_payment_access:
+        messages.error(request, 'You do not have permission to confirm lab payments.')
         return redirect('dashboard')
     context = {
         'orders': LabOrder.objects.filter(status=LabOrder.PENDING_PAYMENT)
         .select_related('patient', 'ordered_by', 'appointment')
-        .prefetch_related('items__test'),
+        .prefetch_related('items__test')
+        .annotate(total_amount=Sum('items__price_at_order')),
         'patients': Patient.objects.order_by('first_name', 'last_name'),
         'catalog': LabTestCatalog.objects.all(),
     }
@@ -347,8 +349,8 @@ def order_status_api(request, order_id):
         return JsonResponse({'error': 'Request body must be valid JSON.'}, status=400)
     new_status = data.get('status')
     if new_status == LabOrder.PAID:
-        if not _is_reception(request.user):
-            return JsonResponse({'error': 'Only reception can confirm payment.'}, status=403)
+        if not request.user.has_payment_access:
+            return JsonResponse({'error': 'Payment confirmation is not enabled for this account.'}, status=403)
         allowed = order.status == LabOrder.PENDING_PAYMENT
     elif new_status == LabOrder.SAMPLE_COLLECTED:
         if not _is_lab_staff(request.user):
@@ -522,8 +524,8 @@ def create_walk_in_order(request):
 @login_required
 @require_POST
 def confirm_payment(request, order_id):
-    if not _is_reception(request.user):
-        messages.error(request, 'Only reception can confirm lab payments.')
+    if not request.user.has_payment_access:
+        messages.error(request, 'You do not have permission to confirm lab payments.')
         return redirect('dashboard')
     order = get_object_or_404(LabOrder, pk=order_id)
     if order.status != LabOrder.PENDING_PAYMENT:
@@ -532,6 +534,8 @@ def confirm_payment(request, order_id):
         order.status = LabOrder.PAID
         order.save(update_fields=['status', 'updated_at'])
         messages.success(request, f'Payment confirmed for lab order #{order.pk}.')
+    if request.POST.get('return_to') == 'dashboard':
+        return redirect('dashboard')
     return redirect('lab:reception_queue')
 
 

@@ -40,6 +40,11 @@ class RoleBasedAccessMiddleware:
         if url_name == 'financial_overview':
             return user.has_finance_access
 
+        if url_name in ['reception_queue', 'confirm_payment']:
+            return user.has_payment_access
+        if url_name == 'order_status_api' and user.has_payment_access:
+            return True
+
         # Always allow access to common pages
         common_urls = ['dashboard', 'profile', 'change_password']
         if url_name in common_urls:

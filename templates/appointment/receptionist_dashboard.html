@@ -1,443 +1,294 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load name_formatting %}
+{% load humanize name_formatting crispy_forms_tags %}
 
-{% block title %}Receptionist Dashboard{% endblock %}
-
-{% block page_title %}Receptionist Dashboard{% endblock %}
+{% block title %}Front Desk | Gifted Hands Clinic{% endblock %}
 
 {% block extra_css %}
 <style>
-    .notification-badge {
-        position: absolute;
-        top: -8px;
-        right: -8px;
-        background: #dc3545;
-        color: white;
-        border-radius: 50%;
-        width: 20px;
-        height: 20px;
-        font-size: 12px;
+    .front-desk { max-width: 1440px; margin: 0 auto; }
+    .front-desk-header, .front-desk-section-header {
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-weight: bold;
+        justify-content: space-between;
+        gap: 1rem;
     }
-    
-    .inquiry-card {
-        border-left: 4px solid;
-        margin-bottom: 10px;
-        padding: 10px;
-        border-radius: 5px;
-        transition: all 0.3s;
+    .front-desk-header { margin-bottom: 1.25rem; }
+    .front-desk-header h1 { margin: 0; font-size: clamp(1.5rem, 2vw, 2rem); }
+    .front-desk-header p { color: #64748b; margin: .35rem 0 0; }
+    .front-desk-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
     }
-    
-    .inquiry-card:hover {
-        transform: translateX(5px);
-        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    .front-desk-kpi, .front-desk-panel {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: .85rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
     }
-    
-    .inquiry-card.appointment {
-        border-left-color: #007bff;
-        background: linear-gradient(135deg, #e3f2fd 0%, #f8f9fa 100%);
+    .front-desk-kpi { padding: 1rem 1.15rem; }
+    .front-desk-kpi span { display: block; color: #64748b; font-size: .85rem; }
+    .front-desk-kpi strong { display: block; color: #0f172a; font-size: 1.55rem; margin-top: .2rem; }
+    .front-desk-workflows {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: start;
     }
-    
-    .inquiry-card.contact {
-        border-left-color: #1a76d1;
-        background: linear-gradient(135deg, #e7f1ff 0%, #f8f9fa 100%);
+    .front-desk-panel { padding: 1.25rem; min-width: 0; }
+    .front-desk-panel h2 { font-size: 1.1rem; margin: 0; }
+    .front-desk-section-header { margin-bottom: 1rem; }
+    .patient-result {
+        border: 1px solid #e2e8f0;
+        border-radius: .7rem;
+        padding: .85rem;
     }
-    
-    .inquiry-card.urgent {
-        border-left-color: #dc3545;
-        background: linear-gradient(135deg, #ffebee 0%, #f8f9fa 100%);
+    .patient-result + .patient-result { margin-top: .65rem; }
+    .patient-result-name { font-weight: 650; color: #0f172a; }
+    .front-desk-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem 1rem;
     }
-    
-    .inquiry-sidebar {
-        max-height: 400px;
-        overflow-y: auto;
+    .front-desk-form-grid .full-width { grid-column: 1 / -1; }
+    .front-desk-table th, .front-desk-table td { vertical-align: middle; white-space: nowrap; }
+    .front-desk-table td.patient-cell { white-space: normal; min-width: 150px; }
+    .front-desk-empty {
+        background: #f8fafc;
+        border: 1px dashed #cbd5e1;
+        border-radius: .7rem;
+        color: #475569;
+        padding: 1rem;
     }
-    
-    .badge-notification {
-        animation: pulse 2s infinite;
+    .front-desk-mobile-appointment { display: none; }
+    @media (max-width: 767.98px) {
+        .front-desk-table-wrap { display: none; }
+        .front-desk-mobile-appointment { display: block; }
     }
-    
-    @keyframes pulse {
-        0% { transform: scale(1); }
-        50% { transform: scale(1.1); }
-        100% { transform: scale(1); }
+    @media (max-width: 992px) {
+        .front-desk-workflows { grid-template-columns: 1fr; }
     }
-    
-    .quick-action-btn {
-        position: relative;
-        overflow: hidden;
+    @media (max-width: 640px) {
+        .front-desk-header { align-items: flex-start; flex-direction: column; }
+        .front-desk-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+        .front-desk-kpi { padding: .8rem; }
+        .front-desk-kpi strong { font-size: 1.25rem; }
+        .front-desk-panel { padding: 1rem; }
+        .front-desk-form-grid { grid-template-columns: 1fr; gap: .25rem; }
+        .front-desk-form-grid .full-width { grid-column: auto; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container mt-4">
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <div class="card shadow">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-md-2 text-center">
-                            {% if user.profile_picture %}
-                            <img src="{{ user.profile_picture.url }}" alt="Profile Picture" class="img-fluid rounded-circle" style="width: 120px; height: 120px; object-fit: cover;">
-                            {% else %}
-                            <div class="bg-light rounded-circle d-flex justify-content-center align-items-center mx-auto" style="width: 120px; height: 120px;">
-                                <i class="fas fa-user-tie fa-4x text-secondary"></i>
-                            </div>
-                            {% endif %}
+<main class="front-desk">
+    <header class="front-desk-header">
+        <div>
+            <h1>Front Desk</h1>
+            <p>Patient lookup, walk-in registration, and appointment scheduling</p>
+        </div>
+        <a class="btn btn-outline-primary" href="{% url 'inquiry_list' %}">
+            <i class="bi bi-inbox me-1" aria-hidden="true"></i> Inquiries
+            {% if pending_inquiries_count %}<span class="badge bg-primary ms-1">{{ pending_inquiries_count }}</span>{% endif %}
+        </a>
+    </header>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} mb-3" role="status">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <section class="front-desk-kpis" aria-label="Front desk summary">
+        <div class="front-desk-kpi">
+            <span>Appointments today</span>
+            <strong>{{ today_appointments_count }}</strong>
+        </div>
+        <div class="front-desk-kpi">
+            <span>Pending inquiries</span>
+            <strong>{{ pending_inquiries_count }}</strong>
+        </div>
+        <div class="front-desk-kpi">
+            <span>Doctors available</span>
+            <strong>{{ available_doctors_count }}</strong>
+        </div>
+    </section>
+
+    <section class="front-desk-workflows" aria-label="Patient and appointment workflows">
+        <section class="front-desk-panel" aria-labelledby="patient-lookup-heading">
+            <div class="front-desk-section-header">
+                <h2 id="patient-lookup-heading">Find or register a patient</h2>
+                <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
+                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Walk-in
+                </button>
+            </div>
+            <form method="get" class="row g-2 mb-3" role="search">
+                <div class="col">
+                    <label class="visually-hidden" for="patient-search">Search patients</label>
+                    <input id="patient-search" class="form-control" type="search" name="patient_search"
+                           value="{{ patient_search }}" placeholder="Name, phone, or patient ID">
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-outline-primary" type="submit">Search</button>
+                </div>
+                {% if patient_search %}
+                    <div class="col-auto">
+                        <a class="btn btn-outline-secondary" href="{% url 'receptionist_dashboard' %}">Reset</a>
+                    </div>
+                {% endif %}
+            </form>
+
+            {% if patient_search %}
+                {% for patient in patient_results %}
+                    <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="patient-result-name">{{ patient.full_name }}</div>
+                            <div class="small text-muted">{{ patient.patient_id }}{% if patient.phone %} · {{ patient.phone }}{% endif %}</div>
                         </div>
-                        <div class="col-md-10">
-                            <h2>Welcome, {{ request.user.get_full_name }}</h2>
-                            <p>Here you can manage appointments, register patients, and handle front desk operations.</p>
+                        <a class="btn btn-sm btn-outline-primary"
+                           href="{% url 'receptionist_dashboard' %}?patient_search={{ patient_search|urlencode }}&patient_id={{ patient.pk }}#appointment-booking">
+                            Select
+                        </a>
+                    </article>
+                {% empty %}
+                    <div class="front-desk-empty">
+                        <strong>No matching patient found.</strong>
+                        <div class="small mt-1">Use Walk-in to add this patient, then continue to appointment booking.</div>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="front-desk-empty">
+                    Search by name, phone, or patient ID to select an existing patient.
+                </div>
+            {% endif %}
+
+            {% if selected_patient %}
+                <div class="alert alert-primary mt-3 mb-0">
+                    <strong>Selected:</strong> {{ selected_patient.full_name }}
+                    <span class="small">· {{ selected_patient.patient_id }}</span>
+                    <a class="alert-link float-end" href="{% url 'receptionist_dashboard' %}">Clear</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="front-desk-panel" id="appointment-booking" aria-labelledby="appointment-booking-heading">
+            <div class="front-desk-section-header">
+                <h2 id="appointment-booking-heading">Book an appointment</h2>
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'appointment_list' %}">Manage appointments</a>
+            </div>
+            {% if selected_patient %}
+                <form method="post" class="front-desk-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="front_desk_action" value="book_appointment">
+                    {{ appointment_form.patient }}
+                    {% if appointment_form.non_field_errors %}
+                        <div class="alert alert-danger">{{ appointment_form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="front-desk-form-grid">
+                        <div>{{ appointment_form.doctor|as_crispy_field }}</div>
+                        <div>{{ appointment_form.date|as_crispy_field }}</div>
+                        <div>{{ appointment_form.start_time|as_crispy_field }}</div>
+                        <div>{{ appointment_form.end_time|as_crispy_field }}</div>
+                        <div>{{ appointment_form.appointment_type|as_crispy_field }}</div>
+                        <div class="full-width">{{ appointment_form.reason|as_crispy_field }}</div>
+                        <div class="full-width form-check ms-1">
+                            {{ appointment_form.is_emergency }}
+                            <label class="form-check-label" for="{{ appointment_form.is_emergency.id_for_label }}">Emergency appointment</label>
                         </div>
                     </div>
+                    <button type="submit" class="btn btn-primary mt-3">Book appointment</button>
+                </form>
+            {% else %}
+                <div class="front-desk-empty">
+                    Search and select a patient first. Their details will be carried into the booking form.
                 </div>
-            </div>
+            {% endif %}
+        </section>
+    </section>
+
+    <section class="front-desk-panel mt-4" aria-labelledby="today-appointments-heading">
+        <div class="front-desk-section-header">
+            <h2 id="today-appointments-heading">Today's appointments</h2>
         </div>
-    </div>
-
-    <div class="container-fluid py-4">
-        <h2 class="mb-4">Receptionist Dashboard</h2>
-
-        {% if messages %}
-        <div class="row mb-4">
-            <div class="col-12">
-                {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">
-                    {{ message }}
-                </div>
+        {% if today_appointments %}
+            <div class="table-responsive front-desk-table-wrap">
+                <table class="table table-hover front-desk-table mb-0">
+                    <thead>
+                        <tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        {% for appointment in today_appointments %}
+                            <tr>
+                                <td>{{ appointment.start_time|time:"g:i A" }}</td>
+                                <td class="patient-cell">{{ appointment.patient.full_name }}<div class="small text-muted">{{ appointment.patient.patient_id }}</div></td>
+                                <td>{{ appointment.doctor.get_full_name|doctor_name }}</td>
+                                <td><span class="badge {% if appointment.status == 'CANCELLED' %}bg-danger{% elif appointment.status == 'COMPLETED' %}bg-primary{% elif appointment.status == 'SCHEDULED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ appointment.get_status_display }}</span></td>
+                                <td><a class="btn btn-sm btn-outline-primary" href="{% url 'appointment_detail' appointment.pk %}">View</a></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="front-desk-mobile-appointment">
+                {% for appointment in today_appointments %}
+                    <article class="patient-result">
+                        <div class="d-flex justify-content-between gap-2">
+                            <div class="patient-result-name">{{ appointment.patient.full_name }}</div>
+                            <span class="badge {% if appointment.status == 'CANCELLED' %}bg-danger{% elif appointment.status == 'COMPLETED' %}bg-primary{% elif appointment.status == 'SCHEDULED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ appointment.get_status_display }}</span>
+                        </div>
+                        <div class="small text-muted mt-1">{{ appointment.start_time|time:"g:i A" }} · {{ appointment.patient.patient_id }}</div>
+                        <details class="mt-2">
+                            <summary class="small text-primary">Appointment details</summary>
+                            <div class="small mt-2">Doctor: {{ appointment.doctor.get_full_name|doctor_name }}</div>
+                            <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'appointment_detail' appointment.pk %}">Open appointment</a>
+                        </details>
+                    </article>
                 {% endfor %}
             </div>
-        </div>
+        {% else %}
+            <div class="front-desk-empty">No appointments are scheduled for today.</div>
         {% endif %}
+    </section>
 
-        <div class="row">
-            <!-- Statistics Cards -->
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card border-left-primary shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
-                                    Today's Appointments</div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_appointments_count }}</div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="bi bi-calendar-check fs-2 text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card border-left-success shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                                    Registered Patients</div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ patients_count }}</div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="bi bi-people fs-2 text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+</main>
 
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card border-left-info shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                                    Available Doctors</div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ available_doctors_count }}</div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="bi bi-person-badge fs-2 text-gray-300"></i>
-                            </div>
-                        </div>
+<div class="modal fade" id="registerPatientModal" tabindex="-1" aria-labelledby="registerPatientModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="front_desk_action" value="register_patient">
+                <div class="modal-header">
+                    <div>
+                        <h2 class="modal-title fs-5" id="registerPatientModalLabel">Register walk-in patient</h2>
+                        <div class="small text-muted">Create the patient profile, then continue to appointment booking.</div>
                     </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-            </div>
-
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card border-left-warning shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
-                                    Pending Appointments</div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_appointments_count }}</div>
-                            </div>
-                            <div class="col-auto">
-                                <i class="bi bi-hourglass-split fs-2 text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
+                <div class="modal-body">
+                    {% if registration_form.non_field_errors %}
+                        <div class="alert alert-danger">{{ registration_form.non_field_errors }}</div>
+                    {% endif %}
+                    {{ registration_form|crispy }}
                 </div>
-            </div>
-            
-            <div class="col-xl-3 col-md-6 mb-4">
-                <div class="card border-left-danger shadow h-100 py-2">
-                    <div class="card-body">
-                        <div class="row no-gutters align-items-center">
-                            <div class="col mr-2">
-                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
-                                    Pending Inquiries</div>
-                                <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_inquiries_count }}</div>
-                                {% if unread_email_replies > 0 %}
-                                <div class="text-xs text-muted">
-                                    📧 {{ unread_email_replies }} new email repl{{ unread_email_replies|pluralize:"y,ies" }}
-                                </div>
-                                {% endif %}
-                            </div>
-                            <div class="col-auto">
-                                <i class="bi bi-envelope-exclamation fs-2 text-gray-300"></i>
-                            </div>
-                        </div>
-                    </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register patient</button>
                 </div>
-            </div>
-        </div>
-
-        <div class="row mt-4">
-            <div class="col-12">
-                <div class="card shadow mb-4">
-                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-                        <h6 class="m-0 font-weight-bold text-primary">Pending Lab Orders ({{ pending_lab_orders_count }})</h6>
-                        <a href="{% url 'lab:reception_queue' %}" class="btn btn-sm btn-primary">Open Payment Queue</a>
-                    </div>
-                    <div class="card-body">
-                        {% for order in pending_lab_orders %}
-                        <div class="d-flex justify-content-between border-bottom py-2">
-                            <span><strong>#{{ order.id }}</strong> · {{ order.patient.full_name }} · {% if order.ordered_by %}Doctor requested{% else %}Walk-in{% endif %}</span>
-                            <span class="text-muted">{{ order.items.count }} test{{ order.items.count|pluralize }}</span>
-                        </div>
-                        {% empty %}<p class="text-muted mb-0">No lab orders are waiting for payment.</p>{% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row mt-4">
-            <!-- Today's Appointments -->
-            <div class="col-xl-6 col-lg-6">
-                <div class="card shadow mb-4">
-                    <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
-                        <h6 class="m-0 font-weight-bold text-primary">Today's Appointments</h6>
-                        <a href="{% url 'appointment_list' %}" class="btn btn-sm btn-primary">
-                            <i class="bi bi-list"></i> View All
-                        </a>
-                    </div>
-                    <div class="card-body">
-                        {% if today_appointments %}
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Time</th>
-                                        <th>Patient</th>
-                                        <th>Doctor</th>
-                                        <th>Status</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for appointment in today_appointments %}
-                                    <tr>
-                                        <td>{{ appointment.start_time|time:"g:i A" }}</td>
-                                        <td>{{ appointment.patient.full_name }}</td>
-                                        <td>{{ appointment.doctor.get_full_name|doctor_name }}</td>
-                                        <td>
-                                            <span class="badge {% if appointment.status == 'SCHEDULED' %}bg-warning{% elif appointment.status == 'COMPLETED' %}bg-success{% elif appointment.status == 'CANCELED' %}bg-danger{% else %}bg-info{% endif %}">
-                                                {{ appointment.get_status_display }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <a href="{% url 'appointment_detail' appointment.id %}" class="btn btn-sm btn-outline-primary">
-                                                <i class="bi bi-eye"></i> View
-                                            </a>
-                                        </td>
-                                    </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                        {% else %}
-                        <div class="text-center py-4">
-                            <p class="text-muted">No appointments scheduled for today.</p>
-                            <a href="{% url 'book_appointment' %}" class="btn btn-primary">
-                                <i class="bi bi-calendar-plus"></i> Book New Appointment
-                            </a>
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-
-            <!-- Recent Activities -->
-            <div class="col-xl-3 col-lg-3">
-                <div class="card shadow mb-4">
-                    <div class="card-header py-3">
-                        <h6 class="m-0 font-weight-bold text-info">Recent Activities</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-flex align-items-center mb-3">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-bell text-primary"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <div class="small text-muted">Use the notification bell above to view inquiries</div>
-                            </div>
-                        </div>
-                        
-                        <div class="d-flex align-items-center mb-3">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-calendar text-success"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <div class="small text-muted">{{ today_appointments|length }} appointments today</div>
-                            </div>
-                        </div>
-                        
-                        <div class="d-flex align-items-center">
-                            <div class="flex-shrink-0">
-                                <i class="fas fa-users text-info"></i>
-                            </div>
-                            <div class="flex-grow-1 ms-3">
-                                <div class="small text-muted">{{ available_doctors_count }} doctors available</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Quick Links -->
-            <div class="col-xl-3 col-lg-3">
-                <div class="card shadow mb-4">
-                    <div class="card-header py-3">
-                        <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
-                    </div>
-                    <div class="card-body">
-                        <div class="d-grid gap-2">
-                            <a href="{% url 'book_appointment' %}" class="btn btn-primary">
-                                <i class="bi bi-calendar-plus me-2"></i> Book Appointment
-                            </a>
-                            <a href="{% url 'patient_register' %}" class="btn btn-success">
-                                <i class="bi bi-person-plus me-2"></i> Register Patient
-                            </a>
-                            <a href="{% url 'patient_list' %}" class="btn btn-info">
-                                <i class="bi bi-search me-2"></i> Search Patients
-                            </a>
-                            <a href="{% url 'inquiry_list' %}" class="btn btn-danger">
-                                <i class="bi bi-envelope me-2"></i> Manage Inquiries
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>
-
-<!-- Notification Toast for New Inquiries -->
-<div class="toast-container position-fixed bottom-0 end-0 p-3">
-    <div id="inquiryToast" class="toast hide" role="alert" aria-live="assertive" aria-atomic="true">
-        <div class="toast-header bg-warning text-dark">
-            <i class="fas fa-bell me-2"></i>
-            <strong class="me-auto">New Inquiry</strong>
-            <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
-        </div>
-        <div class="toast-body">
-            You have a new inquiry that needs attention!
-        </div>
-    </div>
-</div>
-
 {% endblock %}
 
 {% block extra_js %}
+{% if registration_form_open %}
 <script>
-// CSRF token setup
-function getCookie(name) {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            if (cookie.substring(0, name.length + 1) === (name + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
-}
-
-const csrftoken = getCookie('csrftoken');
-
-// Mark all inquiries as seen
-function markAllInquiriesSeen() {
-    fetch('{% url "mark_inquiries_seen" %}', {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': csrftoken,
-            'Content-Type': 'application/json',
-        },
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            location.reload(); // Refresh to update the UI
-        } else {
-            alert('Error marking inquiries as seen: ' + data.error);
-        }
-    })
-    .catch((error) => {
-        console.error('Error:', error);
-        alert('An error occurred while marking inquiries as seen.');
+    document.addEventListener('DOMContentLoaded', function () {
+        const modal = document.getElementById('registerPatientModal');
+        if (modal) bootstrap.Modal.getOrCreateInstance(modal).show();
     });
-}
-
-// Check for new inquiries every 30 seconds
-setInterval(function() {
-    fetch('/appointment/inquiries/?ajax=1', {
-        method: 'GET',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-        },
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.new_inquiries > 0) {
-            // Show toast notification
-            const toastElement = document.getElementById('inquiryToast');
-            const toast = new bootstrap.Toast(toastElement);
-            toast.show();
-            
-            // Update badge numbers (optional - you might want to refresh instead)
-            // location.reload();
-        }
-    })
-    .catch((error) => {
-        console.error('Error checking for new inquiries:', error);
-    });
-}, 30000); // Check every 30 seconds
-
-// Add click cursor for inquiry cards
-document.addEventListener('DOMContentLoaded', function() {
-    const inquiryCards = document.querySelectorAll('.inquiry-card');
-    inquiryCards.forEach(card => {
-        card.style.cursor = 'pointer';
-    });
-});
 </script>
-{% endblock %} 
+{% endif %}
+{% endblock %}

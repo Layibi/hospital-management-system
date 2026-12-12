@@ -17,9 +17,10 @@
                 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div><strong>Order #{{ order.id }}</strong> · {{ order.patient.full_name }} ({{ order.patient.patient_id }})
                         <div class="small text-muted">{% if order.ordered_by %}Requested by {{ order.ordered_by.get_full_name|doctor_name }}{% else %}Walk-in request{% endif %} · {{ order.created_at|date:"M d, Y g:i A" }}</div>
+                        <div class="small fw-semibold mt-1">Total: UGX {{ order.total_amount|default:0|floatformat:0|intcomma }}</div>
                     </div>
                     <form method="post" action="{% url 'lab:confirm_payment' order.id %}">
-                        {% csrf_token %}<button class="btn btn-success" type="submit">Confirm Payment</button>
+                        {% csrf_token %}<button class="btn btn-primary" type="submit">Confirm Payment</button>
                     </form>
                 </div>
                 <ul class="mb-0 mt-2">{% for item in order.items.all %}<li>{{ item.test.name }} — UGX {{ item.price_at_order|floatformat:0|intcomma }}</li>{% endfor %}</ul>
@@ -29,27 +30,29 @@
         </div>
     </section>
 
-    <section class="card shadow-sm">
-        <div class="card-header"><h2 class="h5 mb-0">Create Walk-in Lab Order</h2></div>
-        <div class="card-body">
-            <form method="post" action="{% url 'lab:create_walk_in_order' %}">
-                {% csrf_token %}
-                <div class="mb-3"><label class="form-label" for="patient">Patient</label>
-                    <select class="form-select" name="patient_id" id="patient" required>
-                        <option value="">Select a patient</option>
-                        {% for patient in patients %}<option value="{{ patient.id }}">{{ patient.full_name }} — {{ patient.patient_id }}</option>{% endfor %}
-                    </select>
-                </div>
-                <div class="mb-3"><label class="form-label" for="tests">Tests</label>
-                    <select class="form-select" name="test_ids" id="tests" multiple required size="6">
-                        {% for test in catalog %}<option value="{{ test.id }}">{{ test.name }} — UGX {{ test.price|floatformat:0|intcomma }}</option>{% endfor %}
-                    </select>
-                    <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>
-                </div>
-                <div class="mb-3"><label class="form-label" for="notes">Notes</label><textarea class="form-control" name="notes" id="notes" rows="2"></textarea></div>
-                <button class="btn btn-primary" type="submit">Create Pending Order</button>
-            </form>
-        </div>
-    </section>
+    {% if user.is_receptionist or user.is_admin %}
+        <section class="card shadow-sm">
+            <div class="card-header"><h2 class="h5 mb-0">Create Walk-in Lab Order</h2></div>
+            <div class="card-body">
+                <form method="post" action="{% url 'lab:create_walk_in_order' %}">
+                    {% csrf_token %}
+                    <div class="mb-3"><label class="form-label" for="patient">Patient</label>
+                        <select class="form-select" name="patient_id" id="patient" required>
+                            <option value="">Select a patient</option>
+                            {% for patient in patients %}<option value="{{ patient.id }}">{{ patient.full_name }} — {{ patient.patient_id }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3"><label class="form-label" for="tests">Tests</label>
+                        <select class="form-select" name="test_ids" id="tests" multiple required size="6">
+                            {% for test in catalog %}<option value="{{ test.id }}">{{ test.name }} — UGX {{ test.price|floatformat:0|intcomma }}</option>{% endfor %}
+                        </select>
+                        <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>
+                    </div>
+                    <div class="mb-3"><label class="form-label" for="notes">Notes</label><textarea class="form-control" name="notes" id="notes" rows="2"></textarea></div>
+                    <button class="btn btn-primary" type="submit">Create Pending Order</button>
+                </form>
+            </div>
+        </section>
+    {% endif %}
 </div>
 {% endblock %}

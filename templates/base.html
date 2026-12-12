@@ -349,23 +349,8 @@
                 </a>
             </li>
             <li>
-                <a href="{% url 'patient_register' %}" class="{% if request.resolver_match.url_name == 'patient_register' %}active{% endif %}">
-                    <i class="fas fa-user-plus"></i> Register Patient
-                </a>
-            </li>
-            <li>
                 <a href="{% url 'appointment_list' %}" class="{% if request.resolver_match.url_name == 'appointment_list' %}active{% endif %}">
                     <i class="fas fa-calendar-alt"></i> Appointments
-                </a>
-            </li>
-            <li>
-                <a href="{% url 'lab:reception_queue' %}" class="{% if request.resolver_match.url_name == 'reception_queue' %}active{% endif %}">
-                    <i class="fas fa-vials"></i> Pending Lab Orders
-                </a>
-            </li>
-            <li>
-                <a href="{% url 'book_appointment' %}" class="{% if request.resolver_match.url_name == 'book_appointment' %}active{% endif %}">
-                    <i class="fas fa-calendar-plus"></i> Book Appointment
                 </a>
             </li>
             <li>
@@ -494,6 +479,13 @@
                 </a>
             </li>
             {% endif %}
+            {% if user.has_payment_access %}
+            <li>
+                <a href="{% url 'lab:reception_queue' %}" class="{% if request.resolver_match.url_name == 'reception_queue' %}active{% endif %}">
+                    <i class="fas fa-cash-register"></i> Payment Queue
+                </a>
+            </li>
+            {% endif %}
             {% if user.is_doctor %}
             <li>
                 <a href="{% url 'doctor_leave_history' %}" class="{% if request.resolver_match.url_name == 'doctor_leave_history' %}active{% endif %}">
@@ -592,6 +584,9 @@
             
             <!-- Main Content -->
             <div class="main-content">
+                {% if payment_confirmation_count %}
+                    {% include 'lab/payment_confirmation_tasks.html' %}
+                {% endif %}
                 {% block content %}{% endblock %}
             </div>
             <footer class="text-muted small text-center mt-4">

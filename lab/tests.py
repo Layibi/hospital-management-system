@@ -23,7 +23,7 @@ class LabWorkflowTests(TestCase):
         )
         self.receptionist = User.objects.create_user(
             username='reception', password='test-password', role=User.RECEPTIONIST,
-            email='reception@example.com',
+            email='reception@example.com', can_receive_payment=True,
         )
         self.technician = User.objects.create_user(
             username='labtech', password='test-password', role=User.LAB_TECHNICIAN,
@@ -199,4 +199,29 @@ class LabWorkflowTests(TestCase):
         self.assertEqual(queue_response.status_code, 200)
         dashboard_response = self.client.get(reverse('receptionist_dashboard'))
         self.assertEqual(dashboard_response.status_code, 200)
-        self.assertEqual(dashboard_response.context['pending_lab_orders_count'], 1)
+        self.assertEqual(dashboard_response.context['payment_confirmation_count'], 1)
+
+    def test_lab_payment_confirmation_requires_profile_capability(self):
+        order = LabOrder.objects.create(
+            patient=self.patient,
+            appointment=self.appointment,
+            ordered_by=self.doctor,
+        )
+        order.items.create(test=self.test, price_at_order=self.test.price)
+        self.receptionist.can_receive_payment = False
+        self.receptionist.save(update_fields=['can_receive_payment'])
+        self.client.force_login(self.receptionist)
+
+        response = self.client.post(reverse('lab:confirm_payment', args=[order.pk]))
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, LabOrder.PENDING_PAYMENT)
+
+        response = self.client.post(
+            reverse('lab:order_status_api', args=[order.pk]),
+            data=json.dumps({'status': LabOrder.PAID}),
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 403)
+        dashboard_response = self.client.get(reverse('receptionist_dashboard'))
+        self.assertNotContains(dashboard_response, 'Pending lab payments')

@@ -1,8 +1,10 @@
+from django import forms
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 import datetime
 import json
@@ -16,6 +18,7 @@ from django.conf import settings
 
 from appointment.models import Appointment, DoctorAvailability, DoctorLeaveRequest
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
+from patient.forms import PatientRegistrationForm
 from patient.models import Patient, PatientAdmission
 from users.models import User
 from lab.models import LabOrder
@@ -106,103 +109,108 @@ def doctor_dashboard(request):
 
 @login_required
 def receptionist_dashboard(request):
-    """Receptionist dashboard with inquiry notifications"""
-    # Check user permissions - only receptionists and admins can access
-    if not request.user.is_authenticated:
-        messages.error(request, "Please log in to access this page.")
-        return redirect('login')
-    
+    """Front-desk workspace for patient lookup, registration, and appointments."""
     if not (request.user.is_receptionist or request.user.is_admin):
-        messages.error(request, f"Access denied. Only receptionists and administrators can access this dashboard. Your role: {request.user.get_role_display()}")
+        messages.error(request, 'Only receptionists and administrators can access this dashboard.')
         return redirect('dashboard')
-    
-    try:
-        # Get all pending appointments
-        pending_appointments_count = Appointment.objects.filter(status='SCHEDULED').count()
-    
-        # Get today's appointments  
-        today = timezone.now().date()
-        today_appointments = Appointment.objects.filter(
-            date=today,
-            status='SCHEDULED'
-        ).order_by('start_time')[:10]  # Get actual appointment objects, not count
-        
-        # Get recent appointments (last 7 days)
-        from datetime import timedelta
-        week_ago = today - timedelta(days=7)
-        recent_appointments = Appointment.objects.filter(
-            date__gte=week_ago,
-            date__lte=today
-        ).order_by('-date', '-start_time')[:5]
-        
-        # Get inquiry statistics
-        pending_appointment_inquiries = AppointmentInquiry.objects.filter(
-            status='PENDING',
-            notification_seen=False
-        ).count()
-        
-        pending_contact_inquiries = ContactInquiry.objects.filter(
-            status='PENDING',
-            notification_seen=False
-        ).count()
-        
-        # Get unread email replies count
-        from website.models import EmailReply
-        unread_email_replies = EmailReply.objects.filter(
-            is_seen_by_staff=False
-        ).count()
-        
-        pending_inquiries_count = pending_appointment_inquiries + pending_contact_inquiries + unread_email_replies
-        
-        # Get recent inquiries for sidebar - combine both types
-        recent_appointment_inquiries = AppointmentInquiry.objects.filter(
-            status__in=['PENDING', 'CONTACTED']
-        ).order_by('-created_at')[:3]
-        
-        recent_contact_inquiries = ContactInquiry.objects.filter(
-            status__in=['PENDING', 'READ']
-        ).order_by('-created_at')[:3]
-        
-        # Combine recent inquiries for display
-        recent_inquiries = []
-        for inquiry in recent_appointment_inquiries:
-            inquiry.inquiry_type = 'appointment'
-            recent_inquiries.append(inquiry)
-        for inquiry in recent_contact_inquiries:
-            inquiry.inquiry_type = 'contact'
-            recent_inquiries.append(inquiry)
-        
-        # Sort combined inquiries by creation date
-        recent_inquiries.sort(key=lambda x: x.created_at, reverse=True)
-        recent_inquiries = recent_inquiries[:5]  # Keep only top 5
-        
-        # Additional dashboard stats
-        available_doctors_count = User.objects.filter(role='DOCTOR', is_available=True).count()
-        pending_lab_orders = LabOrder.objects.filter(status=LabOrder.PENDING_PAYMENT).select_related(
-            'patient', 'ordered_by',
-        ).prefetch_related('items')[:5]
-        pending_lab_orders_count = LabOrder.objects.filter(status=LabOrder.PENDING_PAYMENT).count()
-        
-        context = {
-            'pending_appointments_count': pending_appointments_count,
-            'today_appointments': today_appointments,
-            'recent_appointments': recent_appointments,
-            'pending_appointment_inquiries': pending_appointment_inquiries,
-            'pending_contact_inquiries': pending_contact_inquiries,
-            'unread_email_replies': unread_email_replies,
-            'pending_inquiries_count': pending_inquiries_count,
-            'recent_appointment_inquiries': recent_appointment_inquiries,
-            'recent_contact_inquiries': recent_contact_inquiries,
-            'recent_inquiries': recent_inquiries,
-            'available_doctors_count': available_doctors_count,
-            'pending_lab_orders': pending_lab_orders,
-            'pending_lab_orders_count': pending_lab_orders_count,
-        }
-        
-        return render(request, 'appointment/receptionist_dashboard.html', context)
-    except Exception as e:
-        messages.error(request, f'Error loading dashboard: {str(e)}')
-        return render(request, 'appointment/receptionist_dashboard.html', {})
+
+    registration_form = PatientRegistrationForm()
+    selected_patient_id = request.GET.get('patient_id', '')
+    registration_form_open = False
+    appointment_form = AppointmentForm(
+        user=request.user,
+        initial={'patient': selected_patient_id} if selected_patient_id else None,
+    )
+    appointment_form.fields['start_time'].widget.attrs.pop('readonly', None)
+    appointment_form.fields['end_time'].widget.attrs.pop('readonly', None)
+
+    if request.method == 'POST':
+        action = request.POST.get('front_desk_action')
+        if action == 'register_patient':
+            registration_form = PatientRegistrationForm(request.POST, request.FILES)
+            if registration_form.is_valid():
+                patient = registration_form.save()
+                messages.success(request, f'{patient.full_name} was registered.')
+                return redirect(
+                    f'{reverse("receptionist_dashboard")}?patient_id={patient.pk}#appointment-booking'
+                )
+            registration_form_open = True
+        elif action == 'book_appointment':
+            selected_patient_id = request.POST.get('patient', '')
+            appointment_form = AppointmentForm(request.POST, user=request.user)
+            appointment_form.fields['start_time'].widget.attrs.pop('readonly', None)
+            appointment_form.fields['end_time'].widget.attrs.pop('readonly', None)
+            if appointment_form.is_valid():
+                appointment = appointment_form.save(commit=False)
+                appointment.status = Appointment.SCHEDULED
+                appointment.created_by = request.user
+                if appointment_form.cleaned_data.get('is_emergency'):
+                    appointment.appointment_type = Appointment.EMERGENCY
+                try:
+                    appointment.save()
+                except ValidationError as error:
+                    appointment_form.add_error(None, error)
+                else:
+                    messages.success(request, f'Appointment booked for {appointment.patient.full_name}.')
+                    return redirect(
+                        f'{reverse("receptionist_dashboard")}?patient_id={appointment.patient_id}#appointment-booking'
+                    )
+
+    selected_patient = (
+        Patient.objects.filter(pk=selected_patient_id).first()
+        if selected_patient_id.isdigit()
+        else None
+    )
+    if selected_patient:
+        appointment_form.fields['patient'].widget = forms.HiddenInput()
+        appointment_form.initial['patient'] = selected_patient
+
+    patient_search = request.GET.get('patient_search', '').strip()
+    patient_results = Patient.objects.none()
+    if patient_search:
+        name_match = Q()
+        for word in patient_search.split():
+            name_match &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
+        patient_results = Patient.objects.filter(
+            name_match
+            | Q(patient_id__icontains=patient_search)
+            | Q(phone__icontains=patient_search)
+        ).order_by('first_name', 'last_name')[:10]
+
+    today = timezone.now().date()
+    today_appointments = Appointment.objects.filter(
+        date=today,
+    ).exclude(status=Appointment.CANCELLED).select_related(
+        'patient', 'doctor',
+    ).order_by('start_time')[:10]
+    pending_appointment_inquiries = AppointmentInquiry.objects.filter(
+        status='PENDING', notification_seen=False,
+    ).count()
+    pending_contact_inquiries = ContactInquiry.objects.filter(
+        status='PENDING', notification_seen=False,
+    ).count()
+    from website.models import EmailReply
+    unread_email_replies = EmailReply.objects.filter(is_seen_by_staff=False).count()
+    pending_inquiries_count = (
+        pending_appointment_inquiries + pending_contact_inquiries + unread_email_replies
+    )
+
+    context = {
+        'available_doctors_count': User.objects.filter(role=User.DOCTOR, is_available=True).count(),
+        'patient_search': patient_search,
+        'patient_results': patient_results,
+        'selected_patient': selected_patient,
+        'registration_form': registration_form,
+        'registration_form_open': registration_form_open,
+        'appointment_form': appointment_form,
+        'today_appointments': today_appointments,
+        'today_appointments_count': Appointment.objects.filter(
+            date=today, status__in=[Appointment.SCHEDULED, Appointment.CONFIRMED],
+        ).count(),
+        'pending_inquiries_count': pending_inquiries_count,
+        'unread_email_replies': unread_email_replies,
+    }
+    return render(request, 'appointment/receptionist_dashboard.html', context)
 
 
 @nurse_required
