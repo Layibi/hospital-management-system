@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q, Count
 from django.http import HttpResponse, Http404, JsonResponse
 from django.utils import timezone
@@ -148,27 +149,23 @@ def admission_create(request, patient_id=None):
             form.fields['admitting_doctor'].disabled = True
             
         if form.is_valid():
-            admission = form.save(commit=False)
-            
-            # If doctor field was disabled, manually set the admitting doctor
-            if request.user.is_doctor and form.fields['admitting_doctor'].disabled:
-                admission.admitting_doctor = request.user
-            
-            # If no nurse is assigned, find an available nurse
-            if not admission.assigned_nurse:
-                # Get the floor of the room
-                floor = admission.bed.room.floor
-                
-                # Find an available nurse for this floor
-                available_nurse = find_available_nurse(floor)
-                if available_nurse:
-                    admission.assigned_nurse = available_nurse.nurse
-            
-            # Set the created_by field to the current user
-            admission.created_by = request.user
-            
-            admission.save()
-            
+            with transaction.atomic():
+                admission = form.save(commit=False)
+
+                # If doctor field was disabled, manually set the admitting doctor
+                if request.user.is_doctor and form.fields['admitting_doctor'].disabled:
+                    admission.admitting_doctor = request.user
+
+                # If no nurse is assigned, find an available nurse
+                if not admission.assigned_nurse:
+                    floor = admission.bed.room.floor
+                    available_nurse = find_available_nurse(floor)
+                    if available_nurse:
+                        admission.assigned_nurse = available_nurse.nurse
+
+                admission.created_by = request.user
+                admission.save()
+
             messages.success(request, f'Patient {admission.patient.full_name} admitted successfully.')
             return redirect('admission_detail', pk=admission.id)
     else:

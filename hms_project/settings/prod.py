@@ -3,6 +3,9 @@ import os
 
 from .base import *  # noqa: F401,F403
 
+# Production must never serve Django's debug traceback pages.
+DEBUG = False
+
 
 def _csv_env(name):
     """Read a comma-separated environment variable into a list of entries."""

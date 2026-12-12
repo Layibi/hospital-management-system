@@ -30,28 +30,36 @@ from appointment.models import Appointment
 
 
 def find_available_nurse(floor):
-    """Find an available nurse for the given floor"""
-    # Get nurses assigned to this floor who are on duty
-    available_nurses = Nurse.objects.filter(
-        floor=floor,
-        is_on_duty=True
-    )
-    
-    # Find nurses with less than max patients
-    for nurse in available_nurses:
+    """Find an on-duty nurse assigned to this floor, preferring one with capacity."""
+    floor_number = getattr(floor, 'floor', floor)
+    if floor_number is None or isinstance(floor_number, bool):
+        return None
+    try:
+        floor_number = int(floor_number)
+    except (TypeError, ValueError):
+        return None
+
+    assigned_nurses = []
+    for nurse in Nurse.objects.filter(is_on_duty=True):
+        assigned_floors = nurse.assigned_floors
+        if not isinstance(assigned_floors, list):
+            continue
+        for assigned_floor in assigned_floors:
+            try:
+                matches_floor = int(assigned_floor) == floor_number
+            except (TypeError, ValueError):
+                matches_floor = False
+            if matches_floor:
+                assigned_nurses.append(nurse)
+                break
+
+    for nurse in assigned_nurses:
         if nurse.is_available:
             return nurse
-    
-    # If no nurses found with capacity, return the one with fewest patients
-    if available_nurses:
-        return min(
-            available_nurses, 
-            key=lambda n: PatientAdmission.objects.filter(
-                assigned_nurse=n.nurse, 
-                discharge_date__isnull=True
-            ).count()
-        )
-    
+
+    if assigned_nurses:
+        return min(assigned_nurses, key=lambda nurse: nurse.current_patients_count)
+
     return None
 
 
