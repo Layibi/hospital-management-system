@@ -7,6 +7,7 @@ ROLE_DASHBOARD_URLS = {
     'NURSE': 'nurse_dashboard',
     'RECEPTIONIST': 'receptionist_dashboard',
     'PHARMACIST': 'pharmacy_dashboard',
+    'LAB_TECHNICIAN': 'lab:dashboard',
 }
 
 

@@ -18,6 +18,7 @@ from appointment.models import Appointment, DoctorAvailability, DoctorLeaveReque
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
 from patient.models import Patient
 from users.models import User
+from lab.models import LabTestCatalog
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
 from website.models import AppointmentInquiry, ContactInquiry
 
@@ -514,6 +515,11 @@ def appointment_detail(request, pk):
         'status_form': status_form,
         'show_status_form': show_status_form,
         'user_role': user.role,
+        'lab_orders': appointment.lab_orders.select_related('patient', 'ordered_by')
+        .prefetch_related('items__test', 'items__result').all(),
+        'lab_catalog': LabTestCatalog.objects.all(),
+        'doctor_specialization_display': appointment.doctor.specialization.replace('_', ' ').title()
+        if appointment.doctor.specialization else '—',
     }
     
     return render(request, 'appointment/appointment_detail.html', context)

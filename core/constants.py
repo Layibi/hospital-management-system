@@ -14,6 +14,7 @@ DOCTOR = 'DOCTOR'
 NURSE = 'NURSE'
 RECEPTIONIST = 'RECEPTIONIST'
 PHARMACIST = 'PHARMACIST'
+LAB_TECHNICIAN = 'LAB_TECHNICIAN'
 
 ROLE_CHOICES = [
     (ADMIN, 'Administrator'),
@@ -21,6 +22,7 @@ ROLE_CHOICES = [
     (NURSE, 'Nurse'),
     (RECEPTIONIST, 'Receptionist'),
     (PHARMACIST, 'Pharmacist'),
+    (LAB_TECHNICIAN, 'Laboratory Technician'),
 ]
 
 # ---------------------------------------------------------------------------

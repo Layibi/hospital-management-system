@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Pending Lab Orders{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Pending Lab Orders</h1>
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+
+    <section class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white"><h2 class="h5 mb-0">Unpaid Orders</h2></div>
+        <div class="card-body">
+            {% for order in orders %}
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div><strong>Order #{{ order.id }}</strong> · {{ order.patient.full_name }} ({{ order.patient.patient_id }})
+                        <div class="small text-muted">{% if order.ordered_by %}Requested by Dr. {{ order.ordered_by.get_full_name }}{% else %}Walk-in request{% endif %} · {{ order.created_at|date:"M d, Y g:i A" }}</div>
+                    </div>
+                    <form method="post" action="{% url 'lab:confirm_payment' order.id %}">
+                        {% csrf_token %}<button class="btn btn-success" type="submit">Confirm Payment</button>
+                    </form>
+                </div>
+                <ul class="mb-0 mt-2">{% for item in order.items.all %}<li>{{ item.test.name }} — UGX {{ item.price_at_order }}</li>{% endfor %}</ul>
+                {% if order.notes %}<p class="mb-0 mt-2"><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}
+            </div>
+            {% empty %}<p class="text-muted mb-0">There are no unpaid lab orders.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section class="card shadow-sm">
+        <div class="card-header"><h2 class="h5 mb-0">Create Walk-in Lab Order</h2></div>
+        <div class="card-body">
+            <form method="post" action="{% url 'lab:create_walk_in_order' %}">
+                {% csrf_token %}
+                <div class="mb-3"><label class="form-label" for="patient">Patient</label>
+                    <select class="form-select" name="patient_id" id="patient" required>
+                        <option value="">Select a patient</option>
+                        {% for patient in patients %}<option value="{{ patient.id }}">{{ patient.full_name }} — {{ patient.patient_id }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3"><label class="form-label" for="tests">Tests</label>
+                    <select class="form-select" name="test_ids" id="tests" multiple required size="6">
+                        {% for test in catalog %}<option value="{{ test.id }}">{{ test.name }} — UGX {{ test.price }}</option>{% endfor %}
+                    </select>
+                    <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>
+                </div>
+                <div class="mb-3"><label class="form-label" for="notes">Notes</label><textarea class="form-control" name="notes" id="notes" rows="2"></textarea></div>
+                <button class="btn btn-primary" type="submit">Create Pending Order</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

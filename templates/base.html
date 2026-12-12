@@ -361,6 +361,11 @@
                 </a>
             </li>
             <li>
+                <a href="{% url 'lab:reception_queue' %}" class="{% if request.resolver_match.url_name == 'reception_queue' %}active{% endif %}">
+                    <i class="fas fa-vials"></i> Pending Lab Orders
+                </a>
+            </li>
+            <li>
                 <a href="{% url 'book_appointment' %}" class="{% if request.resolver_match.url_name == 'book_appointment' %}active{% endif %}">
                     <i class="fas fa-calendar-plus"></i> Book Appointment
                 </a>
@@ -456,6 +461,29 @@
             <li>
                 <a href="{% url 'supplier_list' %}" class="{% if request.resolver_match.url_name == 'supplier_list' %}active{% endif %}">
                     <i class="fas fa-truck"></i> Suppliers
+                </a>
+            </li>
+            {% endif %}
+
+            {% if user.is_lab_technician %}
+            <li>
+                <a href="{% url 'lab:dashboard' %}#lab-queue">
+                    <i class="fas fa-vials"></i> Lab Queue
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'lab:dashboard' %}#pending-samples">
+                    <i class="fas fa-flask"></i> Pending Samples
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'lab:dashboard' %}#completed-results">
+                    <i class="fas fa-clipboard-check"></i> Completed Results
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'lab:catalog' %}" class="{% if request.resolver_match.url_name == 'catalog' %}active{% endif %}">
+                    <i class="fas fa-book-medical"></i> Test Catalog
                 </a>
             </li>
             {% endif %}

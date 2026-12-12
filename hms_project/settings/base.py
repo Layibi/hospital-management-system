@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'appointment.apps.AppointmentConfig',
     'billing.apps.BillingConfig',
     'pharmacy.apps.PharmacyConfig',
+    'lab.apps.LabConfig',
     'website',
 ]
 

@@ -18,6 +18,7 @@ from appointment.models import Appointment, DoctorAvailability, DoctorLeaveReque
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
 from patient.models import Patient
 from users.models import User
+from lab.models import LabOrder
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
 from website.models import AppointmentInquiry, ContactInquiry
 
@@ -157,6 +158,10 @@ def receptionist_dashboard(request):
         
         # Additional dashboard stats
         available_doctors_count = User.objects.filter(role='DOCTOR', is_available=True).count()
+        pending_lab_orders = LabOrder.objects.filter(status=LabOrder.PENDING_PAYMENT).select_related(
+            'patient', 'ordered_by',
+        ).prefetch_related('items')[:5]
+        pending_lab_orders_count = LabOrder.objects.filter(status=LabOrder.PENDING_PAYMENT).count()
         
         context = {
             'pending_appointments_count': pending_appointments_count,
@@ -170,6 +175,8 @@ def receptionist_dashboard(request):
             'recent_contact_inquiries': recent_contact_inquiries,
             'recent_inquiries': recent_inquiries,
             'available_doctors_count': available_doctors_count,
+            'pending_lab_orders': pending_lab_orders,
+            'pending_lab_orders_count': pending_lab_orders_count,
         }
         
         return render(request, 'appointment/receptionist_dashboard.html', context)

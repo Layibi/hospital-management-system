@@ -106,7 +106,6 @@ class RoleBasedAccessMiddleware:
             return True
         elif user.role == 'PHARMACIST' and url_name in pharmacist_urls:
             return True
-            
         # For appointment_list and appointment_detail, we'll rely on the view-level permissions
         # since they implement custom filtering based on role
         if url_name in ['appointment_list', 'appointment_detail', 'update_appointment_status',
@@ -114,6 +113,10 @@ class RoleBasedAccessMiddleware:
                         # Read-only search/autocomplete APIs used across roles
                         'patient_search_api', 'bed_search_api', 'medicine_search_api']:
             return True
+
+        # Lab routes perform their own per-action role and object checks.
+        if path.startswith('/lab/'):
+            return user.role in ['ADMIN', 'DOCTOR', 'RECEPTIONIST', 'LAB_TECHNICIAN']
             
         # If we get here, deny access by default
         return False 

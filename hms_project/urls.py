@@ -13,6 +13,7 @@ urlpatterns = [
     path('appointment/', include('appointment.urls')),
     path('billing/', include('billing.urls')),
     path('pharmacy/', include('pharmacy.urls')),
+    path('lab/', include('lab.urls')),
     path('', include('website.urls')),  # Include website urls
     
     # Explicitly serve media files even in production

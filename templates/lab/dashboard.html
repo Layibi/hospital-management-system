@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Laboratory Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Laboratory Dashboard</h1>
+    {% if messages %}
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <section id="lab-queue" class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white"><h2 class="h5 mb-0">Lab Queue — Paid Orders</h2></div>
+        <div class="card-body">
+            {% for order in paid_orders %}
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <div><strong>Order #{{ order.id }}</strong> · {{ order.patient.full_name }} ({{ order.patient.patient_id }})</div>
+                    <form method="post" action="{% url 'lab:collect_sample' order.id %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-primary" type="submit">Mark Sample Collected</button>
+                    </form>
+                </div>
+                <ul class="mb-0 mt-2">
+                    {% for item in order.items.all %}<li>{{ item.test.name }} — {{ item.test.get_sample_type_display }}</li>{% endfor %}
+                </ul>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No paid lab orders are waiting.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section id="pending-samples" class="card shadow-sm mb-4">
+        <div class="card-header bg-info text-dark"><h2 class="h5 mb-0">Pending Samples & Results</h2></div>
+        <div class="card-body">
+            {% for order in sampled_orders %}
+            <div class="border rounded p-3 mb-3">
+                <h3 class="h6">Order #{{ order.id }} · {{ order.patient.full_name }} <span class="badge bg-secondary">{{ order.get_status_display }}</span></h3>
+                {% for item in order.items.all %}
+                <div class="bg-light rounded p-3 my-2">
+                    <div class="fw-semibold">{{ item.test.name }} ({{ item.test.code }})</div>
+                    <div class="small text-muted">Reference range: {{ item.test.reference_range|default:"Not specified" }}{% if item.test.unit %} · Unit: {{ item.test.unit }}{% endif %}</div>
+                    {% if item.result %}
+                    <div class="mt-2">Result: {{ item.result.result_value }} {{ item.test.unit }} — {{ item.result.get_abnormal_flag_display }}</div>
+                    {% else %}
+                    <form method="post" action="{% url 'lab:result_api' item.id %}" class="row g-2 mt-1">
+                        {% csrf_token %}
+                        <div class="col-md-4"><label class="form-label" for="value-{{ item.id }}">Result</label><input id="value-{{ item.id }}" name="result_value" class="form-control" required></div>
+                        <div class="col-md-3"><label class="form-label" for="flag-{{ item.id }}">Finding</label>
+                            <select id="flag-{{ item.id }}" name="abnormal_flag" class="form-select">
+                                <option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="LOW">Low</option><option value="POSITIVE">Positive</option><option value="NEGATIVE">Negative</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3"><label class="form-label" for="notes-{{ item.id }}">Technician notes</label><input id="notes-{{ item.id }}" name="technician_notes" class="form-control"></div>
+                        <div class="col-md-2 d-flex align-items-end"><button class="btn btn-outline-primary w-100" type="submit">Save Result</button></div>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+                <form method="post" action="{% url 'lab:complete_order' order.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-success mt-2" type="submit">Mark Order Completed</button>
+                </form>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No orders are awaiting sample processing.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section id="completed-results" class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white"><h2 class="h5 mb-0">Completed Results</h2></div>
+        <div class="card-body">
+            {% for order in completed_orders %}
+            <div class="border-bottom py-2">
+                <strong>Order #{{ order.id }}</strong> · {{ order.patient.full_name }} · {{ order.created_at|date:"M d, Y g:i A" }}
+                <ul class="mb-0">{% for item in order.items.all %}<li>{{ item.test.name }}: {{ item.result.result_value }} {{ item.test.unit }} ({{ item.result.get_abnormal_flag_display }})</li>{% endfor %}</ul>
+            </div>
+            {% empty %}<p class="text-muted mb-0">No completed lab results yet.</p>{% endfor %}
+        </div>
+    </section>
+
+    <section id="test-catalog" class="card shadow-sm">
+        <div class="card-header"><h2 class="h5 mb-0">Test Catalog</h2></div>
+        <div class="card-body"><a href="{% url 'lab:catalog' %}" class="btn btn-outline-primary">View and Manage Test Catalog</a></div>
+    </section>
+</div>
+{% endblock %}

@@ -17,6 +17,7 @@ class User(AbstractUser):
     NURSE = constants.NURSE
     RECEPTIONIST = constants.RECEPTIONIST
     PHARMACIST = constants.PHARMACIST
+    LAB_TECHNICIAN = constants.LAB_TECHNICIAN
 
     ROLE_CHOICES = constants.ROLE_CHOICES
 
@@ -113,6 +114,10 @@ class User(AbstractUser):
     @property
     def is_pharmacist(self):
         return self.role == self.PHARMACIST
+
+    @property
+    def is_lab_technician(self):
+        return self.role == self.LAB_TECHNICIAN
     
     @property
     def get_floor(self):

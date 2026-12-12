@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}Laboratory Test Catalog{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h1 class="h3 mb-4">Laboratory Test Catalog</h1>
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-primary text-white"><h2 class="h5 mb-0">Available Tests</h2></div>
+        <div class="table-responsive"><table class="table table-striped mb-0">
+            <thead><tr><th>Test</th><th>Code</th><th>Category</th><th>Sample</th><th>Price (UGX)</th><th>Reference Range</th><th>Unit</th></tr></thead>
+            <tbody>{% for test in catalog %}
+                <tr><td>{{ test.name }}</td><td>{{ test.code }}</td><td>{{ test.get_category_display }}</td><td>{{ test.get_sample_type_display }}</td><td>{{ test.price }}</td><td>{{ test.reference_range|default:"—" }}</td><td>{{ test.unit|default:"—" }}</td></tr>
+            {% empty %}<tr><td colspan="7" class="text-center text-muted">No tests have been added to the catalog.</td></tr>{% endfor %}</tbody>
+        </table></div>
+    </div>
+    <div class="card shadow-sm">
+        <div class="card-header"><h2 class="h5 mb-0">Add Catalog Test</h2></div>
+        <div class="card-body">
+            <form method="post" action="{% url 'lab:catalog_create' %}" class="row g-3">
+                {% csrf_token %}
+                <div class="col-md-6"><label class="form-label">Test name</label><input name="name" class="form-control" required maxlength="150"></div>
+                <div class="col-md-3"><label class="form-label">Code</label><input name="code" class="form-control" required maxlength="30"></div>
+                <div class="col-md-3"><label class="form-label">Price (UGX)</label><input name="price" type="number" step="0.01" min="0" class="form-control" required></div>
+                <div class="col-md-4"><label class="form-label">Category</label><select name="category" class="form-select" required><option value="">Select</option>{% for value, label in catalog.model.CATEGORY_CHOICES %}<option value="{{ value }}">{{ label }}</option>{% empty %}<option value="HEMATOLOGY">Hematology</option><option value="PARASITOLOGY">Parasitology</option><option value="BIOCHEMISTRY">Biochemistry</option><option value="MICROBIOLOGY">Microbiology</option><option value="SEROLOGY">Serology</option><option value="OTHER">Other</option>{% endfor %}</select></div>
+                <div class="col-md-4"><label class="form-label">Sample type</label><select name="sample_type" class="form-select" required><option value="">Select</option><option value="BLOOD">Blood</option><option value="URINE">Urine</option><option value="STOOL">Stool</option><option value="SWAB">Swab</option></select></div>
+                <div class="col-md-4"><label class="form-label">Unit</label><input name="unit" class="form-control" maxlength="50"></div>
+                <div class="col-12"><label class="form-label">Reference range</label><textarea name="reference_range" class="form-control" rows="2"></textarea></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">Add Test</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
