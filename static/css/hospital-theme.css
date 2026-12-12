@@ -2,9 +2,9 @@
 
 /* Primary Healthcare Colors */
 :root {
-    --hospital-primary: #1e88e5;    /* Medical blue */
-    --hospital-secondary: #26a69a;  /* Healthcare teal */
-    --hospital-success: #4caf50;    /* Health green */
+    --hospital-primary: #1a76d1;
+    --hospital-secondary: #1a76d1;
+    --hospital-success: #1a76d1;
     --hospital-warning: #ff9800;    /* Medical amber */
     --hospital-danger: #f44336;     /* Medical red */
     --hospital-light: #f8f9fa;      /* Clean white-gray */
@@ -42,8 +42,8 @@
 }
 
 .btn-primary:hover {
-    background-color: #1565c0 !important;
-    border-color: #1565c0 !important;
+    background-color: #0056b3 !important;
+    border-color: #0056b3 !important;
 }
 
 .btn-outline-primary {
@@ -63,8 +63,8 @@
 }
 
 .btn-info:hover {
-    background-color: #00695c !important;
-    border-color: #00695c !important;
+    background-color: #0056b3 !important;
+    border-color: #0056b3 !important;
     color: white !important;
 }
 
@@ -196,13 +196,13 @@
 
 /* Alert Improvements */
 .alert-primary {
-    background-color: rgba(30, 136, 229, 0.1) !important;
+    background-color: rgba(26, 118, 209, 0.1) !important;
     border-color: var(--hospital-primary) !important;
     color: var(--hospital-primary) !important;
 }
 
 .alert-info {
-    background-color: rgba(38, 166, 154, 0.1) !important;
+    background-color: rgba(26, 118, 209, 0.1) !important;
     border-color: var(--hospital-secondary) !important;
     color: var(--hospital-secondary) !important;
 }
@@ -216,12 +216,12 @@
 /* Form Improvements */
 .form-control:focus {
     border-color: var(--hospital-primary) !important;
-    box-shadow: 0 0 0 0.2rem rgba(30, 136, 229, 0.25) !important;
+    box-shadow: 0 0 0 0.2rem rgba(26, 118, 209, 0.25) !important;
 }
 
 .form-select:focus {
     border-color: var(--hospital-primary) !important;
-    box-shadow: 0 0 0 0.2rem rgba(30, 136, 229, 0.25) !important;
+    box-shadow: 0 0 0 0.2rem rgba(26, 118, 209, 0.25) !important;
 }
 
 /* Text Colors */
@@ -286,7 +286,7 @@
 /* Department Colors */
 .dept-emergency { border-left: 4px solid #f44336; }
 .dept-surgery { border-left: 4px solid #9c27b0; }
-.dept-pediatrics { border-left: 4px solid #4caf50; }
+.dept-pediatrics { border-left: 4px solid #1a76d1; }
 .dept-cardiology { border-left: 4px solid #f44336; }
 .dept-neurology { border-left: 4px solid #3f51b5; }
 .dept-oncology { border-left: 4px solid #607d8b; }

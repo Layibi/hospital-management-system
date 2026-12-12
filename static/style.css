@@ -520,7 +520,7 @@ body{
 }
 .header .right-bar li a:hover{
 	color:#fff;
-	background:#27AE60;
+	background:#1A76D1;
 }
 .header .search-top.active .search i:before{
 	content:"\eee1";
@@ -4505,16 +4505,16 @@ body{
 }
 
 .selected-info {
-    background-color: #d4edda;
-    border: 1px solid #c3e6cb;
+    background-color: #e7f1ff;
+    border: 1px solid #b6d4fe;
     border-radius: 4px;
     padding: 8px 12px;
     margin-top: 8px;
-    color: #155724;
+    color: #1a5e9f;
 }
 
 .selected-info i.fa-check-circle {
-    color: #28a745;
+    color: #1A76D1;
     margin-right: 8px;
 }
 
