@@ -39,6 +39,8 @@ urlpatterns = [
     
     # Prescription management
     path('prescriptions/', views.prescription_list, name='prescription_list'),
+    path('prescriptions/new/', views.prescription_create, name='prescription_create'),
+    path('api/prescriptions/', views.prescription_create_api, name='prescription_create_api'),
     
     # Inventory management
     path('low-stock/', views.low_stock_list, name='low_stock_list'),

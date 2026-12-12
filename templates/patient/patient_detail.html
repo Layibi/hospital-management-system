@@ -24,6 +24,12 @@
             <a href="{% url 'admission_create_for_patient' patient.id %}" class="btn btn-success me-2">
                 <i class="bi bi-hospital"></i> Admit Patient
             </a>
+            <a href="{% url 'lab:doctor_order_create' %}?patient_id={{ patient.id }}{% if current_admission %}&admission_id={{ current_admission.id }}{% endif %}" class="btn btn-outline-primary me-2">
+                <i class="bi bi-eyedropper"></i> Request Lab Tests
+            </a>
+            <a href="{% url 'prescription_create' %}?patient_id={{ patient.id }}{% if current_admission %}&admission_id={{ current_admission.id }}{% endif %}" class="btn btn-outline-success">
+                <i class="bi bi-prescription2"></i> Prescribe Medication
+            </a>
             {% endif %}
         </div>
     </div>
@@ -159,6 +165,58 @@
                 </div>
             </div>
             {% endif %}
+
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Laboratory Orders & Results</h5>
+                    <span class="badge bg-light text-dark">{{ lab_orders.count }}</span>
+                </div>
+                <div class="card-body">
+                    {% for order in lab_orders %}
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>Order #{{ order.id }}</strong>
+                            <span class="badge bg-secondary">{{ order.get_status_display }}</span>
+                        </div>
+                        {% if order.appointment %}<div class="small text-muted">Appointment · {{ order.appointment.date|date:"M d, Y" }}</div>{% elif order.admission %}<div class="small text-muted">Admission · {{ order.admission.admission_date|date:"M d, Y" }}</div>{% else %}<div class="small text-muted">Walk-in order</div>{% endif %}
+                        <ul class="mb-0 mt-2">
+                            {% for item in order.items.all %}
+                            <li>
+                                {{ item.test.name }}
+                                {% if item.result %}
+                                    — {{ item.result.result_value }} {{ item.test.unit }}
+                                    <span class="badge {% if item.result.abnormal_flag == 'NORMAL' %}bg-success{% else %}bg-danger{% endif %}">{{ item.result.get_abnormal_flag_display }}</span>
+                                {% else %}— Result pending{% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% empty %}<p class="text-muted mb-0">No lab orders on this patient record.</p>{% endfor %}
+                </div>
+            </div>
+
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-light"><h5 class="mb-0">Prescriptions</h5></div>
+                <div class="card-body">
+                    {% for line in prescription_lines %}
+                    <div class="border-bottom py-2">
+                        <strong>{{ line.medication_name }}</strong>
+                        {% if line.strength %}{{ line.strength }}{% endif %}
+                        {% if line.dosage_form %} · {{ line.dosage_form }}{% endif %}
+                        <div>{{ line.dosage }}, {{ line.get_frequency_display }} for {{ line.duration }} {{ line.get_duration_unit_display|lower }}</div>
+                        {% if line.is_from_inventory %}
+                            <span class="badge bg-success">Clinic inventory · stock linked</span>
+                        {% elif line.is_unavailable_form %}
+                            <span class="badge bg-warning text-dark">Requested form/strength unavailable</span>
+                        {% elif line.is_custom %}
+                            <span class="badge bg-info text-dark">External / custom medication</span>
+                        {% endif %}
+                        {% if line.availability_note %}<div class="small text-muted">Outside-pharmacy note: {{ line.availability_note }}</div>{% endif %}
+                        {% if line.instructions %}<div class="small">Instructions: {{ line.instructions }}</div>{% endif %}
+                    </div>
+                    {% empty %}<p class="text-muted mb-0">No medication prescriptions on file.</p>{% endfor %}
+                </div>
+            </div>
             
             <!-- Medical Records Card -->
             <div class="card shadow-sm">

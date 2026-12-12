@@ -133,6 +133,36 @@ class LabWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 409)
 
+    def test_doctor_dashboard_lists_and_reviews_completed_results(self):
+        order = LabOrder.objects.create(
+            patient=self.patient,
+            appointment=self.appointment,
+            ordered_by=self.doctor,
+            status=LabOrder.COMPLETED,
+        )
+        item = order.items.create(test=self.test, price_at_order=self.test.price)
+        LabResult.objects.create(
+            lab_order_item=item,
+            result_value='12.4',
+            abnormal_flag=LabResult.HIGH,
+            verified_by=self.technician,
+        )
+        self.client.force_login(self.doctor)
+
+        response = self.client.get(reverse('doctor_dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Pending Lab Results')
+        self.assertContains(response, '12.4')
+        self.assertEqual(response.context['pending_lab_results_count'], 1)
+
+        response = self.client.post(reverse('lab:review_order', args=[order.pk]))
+
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.doctor_reviewed_by, self.doctor)
+        self.assertIsNotNone(order.doctor_reviewed_at)
+
     def test_lab_technician_can_add_catalog_test_through_api(self):
         self.client.force_login(self.technician)
 

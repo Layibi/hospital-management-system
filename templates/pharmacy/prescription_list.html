@@ -122,4 +122,30 @@
         {% endif %}
     </div>
 </div>
+<div class="card shadow-sm mt-4">
+    <div class="card-header bg-white"><h5 class="mb-0">Clinical Prescription Lines</h5></div>
+    <div class="card-body">
+        {% for line in prescription_lines %}
+        <div class="border-bottom py-3">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <a href="{% url 'patient_detail' line.patient_id %}"><strong>{{ line.patient.full_name }}</strong></a>
+                    <span class="ms-2">{{ line.medication_name }} {{ line.strength }} · {{ line.dosage_form }}</span>
+                    <div class="small text-muted">Dr. {{ line.doctor.get_full_name }} · {{ line.dosage }}, {{ line.get_frequency_display }} for {{ line.duration }} {{ line.get_duration_unit_display|lower }}</div>
+                </div>
+                {% if line.is_from_inventory %}<span class="badge bg-success">Stock linked</span>
+                {% elif line.is_unavailable_form %}<span class="badge bg-warning text-dark">External: unavailable form/strength</span>
+                {% else %}<span class="badge bg-info text-dark">Custom / external</span>{% endif %}
+            </div>
+            {% if line.availability_note %}<div class="small text-muted mt-1">Outside-pharmacy note: {{ line.availability_note }}</div>{% endif %}
+            {% if line.instructions %}<div class="small mt-1">Instructions: {{ line.instructions }}</div>{% endif %}
+            {% if line.is_from_inventory and line.medicine %}
+            <a class="btn btn-sm btn-outline-success mt-2" href="{% url 'add_sale' %}?patient_id={{ line.patient_id }}&amp;medicine_id={{ line.medicine_id }}">
+                <i class="fas fa-prescription-bottle-alt"></i> Dispense from clinic stock
+            </a>
+            {% endif %}
+        </div>
+        {% empty %}<p class="text-muted mb-0">No clinical prescription lines found.</p>{% endfor %}
+    </div>
+</div>
 {% endblock %} 

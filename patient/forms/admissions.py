@@ -17,7 +17,8 @@ class PatientAdmissionForm(forms.ModelForm):
             'class': 'form-control',
             'placeholder': 'Search for patients by name, ID, or phone...',
             'id': 'patient-search-input',
-            'autocomplete': 'off'
+            'autocomplete': 'off',
+            'data-live-search-input': 'true',
         }),
         label="Search Patients"
     )
@@ -29,7 +30,8 @@ class PatientAdmissionForm(forms.ModelForm):
             'class': 'form-control',
             'placeholder': 'Search for available beds...',
             'id': 'bed-search-input',
-            'autocomplete': 'off'
+            'autocomplete': 'off',
+            'data-live-search-input': 'true',
         }),
         label="Search Beds"
     )

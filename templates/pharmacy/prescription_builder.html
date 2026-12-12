@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Prescribe Medication{% endblock %}
+
+{% block extra_css %}
+<style>
+    [data-live-search] { position: relative; }
+    [data-live-search-results] { z-index: 20; max-height: 16rem; overflow-y: auto; }
+    .prescription-line { border: 1px solid #dee2e6; border-radius: .5rem; padding: 1rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="h3 mb-4">Prescribe Medication</h1>
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+    <form method="post">
+        {% csrf_token %}
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white"><h2 class="h5 mb-0">Patient and Visit</h2></div>
+            <div class="card-body">
+                <div class="mb-3" data-live-search data-search-url="{% url 'patient_search_api' %}" data-query-param="q">
+                    <label class="form-label" for="prescription-patient-search">Patient</label>
+                    <div class="input-group">
+                        <input id="prescription-patient-search" class="form-control" type="search" data-live-search-input
+                               autocomplete="off" placeholder="Search patient name, ID, or phone"
+                               aria-controls="prescription-patient-results"
+                               {% if patient %}value="{{ patient.patient_id }} - {{ patient.full_name }}"{% endif %}>
+                        <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
+                    </div>
+                    <input type="hidden" name="patient_id" data-live-search-value {% if patient %}value="{{ patient.id }}"{% endif %}>
+                    <div id="prescription-patient-results" class="list-group position-absolute w-100" role="listbox" data-live-search-results hidden></div>
+                    <div data-live-search-status role="status" aria-live="polite" class="form-text" {% if patient %}data-initial-status{% else %}hidden{% endif %}>{% if patient %}Selected: {{ patient.patient_id }} - {{ patient.full_name }}{% endif %}</div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="appointment">Appointment (optional)</label>
+                        <select class="form-select" name="appointment_id" id="appointment">
+                            <option value="">No appointment</option>
+                            {% for appointment in appointments %}
+                            <option value="{{ appointment.id }}" {% if appointment.id|stringformat:"s" == selected_appointment_id %}selected{% endif %}>
+                                {{ appointment.patient.full_name }} · {{ appointment.date|date:"M d, Y" }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label" for="admission">Active admission (optional)</label>
+                        <select class="form-select" name="admission_id" id="admission">
+                            <option value="">No active admission</option>
+                            {% for admission in admissions %}
+                            <option value="{{ admission.id }}" {% if admission.id|stringformat:"s" == selected_admission_id %}selected{% endif %}>
+                                {{ admission.patient.full_name }} · Room {{ admission.bed.room.room_number }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <p class="form-text mb-0">If selected, the visit or admission must match the patient above.</p>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Prescription Lines</h2>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="add-prescription-line">Add medication</button>
+            </div>
+            <div class="card-body">
+                <div id="prescription-lines">
+                    <div class="prescription-line mb-3">
+                        <div class="row g-3">
+                            <div class="col-lg-5">
+                                <label class="form-label">Find an inventory medicine</label>
+                                <div class="input-group" data-live-search data-search-url="{% url 'medicine_search_api' %}" data-query-param="query">
+                                    <input type="search" class="form-control" data-live-search-input autocomplete="off" placeholder="Search medicine name or generic name" aria-expanded="false">
+                                    <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
+                                    <input type="hidden" name="medicine_id" data-live-search-value>
+                                    <div class="list-group position-absolute w-100" role="listbox" data-live-search-results hidden></div>
+                                    <div data-live-search-status role="status" aria-live="polite" class="form-text" hidden></div>
+                                </div>
+                                <small class="form-text text-muted">Results show stocked form, strength, and quantity. You can also enter a custom medicine below.</small>
+                            </div>
+                            <div class="col-lg-7">
+                                <label class="form-label">Medication name</label>
+                                <input name="medication_name" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Form</label>
+                                <input name="dosage_form" class="form-control" placeholder="Tablet, syrup, injection">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Strength</label>
+                                <input name="strength" class="form-control" placeholder="e.g. 500 mg">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Dose / dosage</label>
+                                <input name="dosage" class="form-control" placeholder="e.g. 1 tablet" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Frequency</label>
+                                <select name="frequency" class="form-select">
+                                    {% for value, label in frequency_choices %}<option value="{{ value }}">{{ label }}</option>{% empty %}
+                                    <option value="ONCE">Once a day</option><option value="TWICE">Twice a day</option><option value="THRICE" selected>Three times a day</option><option value="FOUR">Four times a day</option><option value="HOURLY_4">Every 4 hours</option><option value="HOURLY_6">Every 6 hours</option><option value="HOURLY_8">Every 8 hours</option><option value="HOURLY_12">Every 12 hours</option><option value="WEEKLY">Once a week</option><option value="MONTHLY">Once a month</option><option value="AS_DIRECTED">As directed</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Duration</label>
+                                <input name="duration" type="number" min="1" value="7" class="form-control" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Duration unit</label>
+                                <select name="duration_unit" class="form-select"><option value="DAYS">Days</option><option value="WEEKS">Weeks</option><option value="MONTHS">Months</option></select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Instructions</label>
+                                <input name="instructions" class="form-control" placeholder="Additional directions">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">Availability / outside-pharmacy note (optional)</label>
+                                <input name="availability_note" class="form-control" placeholder="Optional note for external pharmacy">
+                                <small class="form-text text-muted">If the requested form or strength is not stocked, the line is marked for external sourcing automatically.</small>
+                            </div>
+                            <div class="col-12 d-flex justify-content-between align-items-center">
+                                <span class="small text-muted" data-stock-status></span>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-remove-line>Remove line</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <a href="{% if patient %}{% url 'patient_detail' patient.id %}{% else %}{% url 'doctor_dashboard' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-success">Save Prescription</button>
+            </div>
+        </div>
+    </form>
+</div>
+<template id="prescription-line-template">
+    <div class="prescription-line mb-3">
+        <div class="row g-3">
+            <div class="col-lg-5"><label class="form-label">Find an inventory medicine</label>
+                <div class="input-group" data-live-search data-search-url="{% url 'medicine_search_api' %}" data-query-param="query">
+                    <input type="search" class="form-control" data-live-search-input autocomplete="off" placeholder="Search medicine name or generic name">
+                    <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
+                    <input type="hidden" name="medicine_id" data-live-search-value>
+                    <div class="list-group position-absolute w-100" role="listbox" data-live-search-results hidden></div>
+                    <div data-live-search-status role="status" aria-live="polite" class="form-text" hidden></div>
+                </div>
+                <small class="form-text text-muted">Shows stock, form, and strength; custom entries are allowed.</small>
+            </div>
+            <div class="col-lg-7"><label class="form-label">Medication name</label><input name="medication_name" class="form-control" required></div>
+            <div class="col-md-3"><label class="form-label">Form</label><input name="dosage_form" class="form-control" placeholder="Tablet, syrup, injection"></div>
+            <div class="col-md-3"><label class="form-label">Strength</label><input name="strength" class="form-control" placeholder="e.g. 500 mg"></div>
+            <div class="col-md-3"><label class="form-label">Dose / dosage</label><input name="dosage" class="form-control" placeholder="e.g. 1 tablet" required></div>
+            <div class="col-md-3"><label class="form-label">Frequency</label><select name="frequency" class="form-select"><option value="ONCE">Once a day</option><option value="TWICE">Twice a day</option><option value="THRICE" selected>Three times a day</option><option value="FOUR">Four times a day</option><option value="HOURLY_4">Every 4 hours</option><option value="HOURLY_6">Every 6 hours</option><option value="HOURLY_8">Every 8 hours</option><option value="HOURLY_12">Every 12 hours</option><option value="WEEKLY">Once a week</option><option value="MONTHLY">Once a month</option><option value="AS_DIRECTED">As directed</option></select></div>
+            <div class="col-md-3"><label class="form-label">Duration</label><input name="duration" type="number" min="1" value="7" class="form-control" required></div>
+            <div class="col-md-3"><label class="form-label">Duration unit</label><select name="duration_unit" class="form-select"><option value="DAYS">Days</option><option value="WEEKS">Weeks</option><option value="MONTHS">Months</option></select></div>
+            <div class="col-md-6"><label class="form-label">Instructions</label><input name="instructions" class="form-control"></div>
+            <div class="col-12"><label class="form-label">Availability / outside-pharmacy note</label><input name="availability_note" class="form-control"></div>
+            <div class="col-12 d-flex justify-content-between align-items-center"><span class="small text-muted" data-stock-status></span><button type="button" class="btn btn-sm btn-outline-danger" data-remove-line>Remove line</button></div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/live_search.js' %}"></script>
+<script>
+    function bindPrescriptionLine(line) {
+        const picker = line.querySelector('[data-live-search]');
+        picker.addEventListener('live-search:selected', function (event) {
+            const medicine = event.detail;
+            line.querySelector('[name="medication_name"]').value = medicine.name || '';
+            line.querySelector('[name="dosage_form"]').value = medicine.dosage_form || '';
+            line.querySelector('[name="strength"]').value = medicine.strength || '';
+            line.querySelector('[data-stock-status]').textContent = medicine.is_available
+                ? 'Available stock: ' + medicine.stock_quantity
+                : 'No stock currently available; this will be marked for external sourcing.';
+        });
+        picker.addEventListener('live-search:cleared', function () {
+            line.querySelector('[data-stock-status]').textContent = '';
+        });
+        line.querySelector('[data-remove-line]').addEventListener('click', function () {
+            if (document.querySelectorAll('.prescription-line').length > 1) line.remove();
+        });
+    }
+
+    document.querySelectorAll('.prescription-line').forEach(bindPrescriptionLine);
+    document.getElementById('add-prescription-line').addEventListener('click', function () {
+        const line = document.getElementById('prescription-line-template').content.firstElementChild.cloneNode(true);
+        document.getElementById('prescription-lines').appendChild(line);
+        line.querySelectorAll('[data-live-search]').forEach(window.initializeLiveSearchPicker);
+        bindPrescriptionLine(line);
+    });
+</script>
+{% endblock %}

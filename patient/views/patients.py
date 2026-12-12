@@ -26,6 +26,8 @@ from patient.forms import (
 from users.decorators import receptionist_required, doctor_required, admin_required, nurse_required
 from users.models import User
 from appointment.models import Appointment
+from lab.models import LabOrder
+from pharmacy.models import PrescriptionLine
 
 
 @login_required
@@ -131,12 +133,20 @@ def patient_detail(request, pk):
     # Get admissions for this patient
     admissions = PatientAdmission.objects.filter(patient=patient).order_by('-admission_date')
     current_admission = admissions.filter(discharge_date__isnull=True).first()
+    lab_orders = patient.lab_orders.select_related(
+        'appointment', 'admission', 'ordered_by',
+    ).prefetch_related('items__test', 'items__result')
+    prescription_lines = PrescriptionLine.objects.filter(patient=patient).select_related(
+        'doctor', 'medicine', 'appointment', 'admission',
+    )
     
     context = {
         'patient': patient,
         'medical_records': medical_records,
         'admissions': admissions,
         'current_admission': current_admission,
+        'lab_orders': lab_orders,
+        'prescription_lines': prescription_lines,
     }
     
     return render(request, 'patient/patient_detail.html', context)
@@ -221,7 +231,7 @@ def patient_search_api(request):
     """AJAX endpoint for patient search"""
     query = request.GET.get('q', '').strip()
     
-    if len(query) < 2:
+    if len(query) < 1:
         return JsonResponse({'results': []})
     
     # Search patients by name, patient_id, or phone

@@ -91,6 +91,10 @@ def add_sale(request):
     
     patients = Patient.objects.all()
     medicines = MedicineItem.objects.filter(is_active=True, stock_quantity__gt=0)
+    patient_id = request.GET.get('patient_id', '')
+    medicine_id = request.GET.get('medicine_id', '')
+    selected_patient = patients.filter(pk=int(patient_id)).first() if patient_id.isdigit() else None
+    selected_medicine = medicines.filter(pk=int(medicine_id)).first() if medicine_id.isdigit() else None
     
     # Convert medicines to JSON for JavaScript use
     medicines_list = []
@@ -114,7 +118,9 @@ def add_sale(request):
         'patients': patients,
         'medicines_json': medicines_json,
         'payment_methods': Sale.PAYMENT_CHOICES,
-        'active_tab': 'sales'
+        'active_tab': 'sales',
+        'selected_patient': selected_patient,
+        'selected_medicine': selected_medicine,
     }
     
     return render(request, 'pharmacy/amazon_style_sale.html', context)

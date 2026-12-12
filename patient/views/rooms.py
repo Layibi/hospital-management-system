@@ -221,13 +221,18 @@ def bed_search_api(request):
         return JsonResponse({'results': []})
     
     # Search available beds by bed number, room number, floor, or department
+    matching_departments = [
+        code for code, label in Room.DEPARTMENT_CHOICES
+        if query.casefold() in label.casefold()
+    ]
     beds = Bed.objects.filter(
         is_occupied=False
     ).select_related('room').filter(
         Q(bed_number__icontains=query) |
         Q(room__room_number__icontains=query) |
         Q(room__floor__icontains=query) |
-        Q(room__department__icontains=query)
+        Q(room__department__icontains=query) |
+        Q(room__department__in=matching_departments)
     ).order_by('room__floor', 'room__room_number', 'bed_number')[:20]  # Limit to 20 results
     
     results = []

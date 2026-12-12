@@ -56,6 +56,7 @@ class RoleBasedAccessMiddleware:
                        'admission_list', 'admission_discharge', 'emergency_admission',
                        # Add blog management URLs for doctors
                        'my_blogs', 'create_blog', 'edit_blog', 'delete_blog', 'blog_detail']
+        doctor_urls.extend(['prescription_create', 'prescription_create_api'])
         nurse_urls = ['nurse_dashboard', 'patient_list', 'patient_detail', 'view_medical_record',
                        # Add admission-related URLs for nurses
                        'admission_list', 'admission_detail', 'admission_create', 'emergency_admission',

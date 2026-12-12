@@ -16,7 +16,7 @@ from django.conf import settings
 
 from appointment.models import Appointment, DoctorAvailability, DoctorLeaveRequest
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
-from patient.models import Patient
+from patient.models import Patient, PatientAdmission
 from users.models import User
 from lab.models import LabOrder
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
@@ -51,6 +51,22 @@ def doctor_dashboard(request):
         doctor=request.user,
         date__gt=today
     ).order_by('date', 'start_time')[:10]
+
+    active_admissions = PatientAdmission.objects.filter(
+        admitting_doctor=request.user,
+        discharge_date__isnull=True,
+    ).select_related('patient', 'bed__room').order_by('-admission_date')
+    active_admitted_patients_count = active_admissions.count()
+    pending_lab_results = LabOrder.objects.filter(
+        status=LabOrder.COMPLETED,
+        doctor_reviewed_at__isnull=True,
+    ).filter(
+        Q(ordered_by=request.user)
+        | Q(appointment__doctor=request.user)
+        | Q(admission__admitting_doctor=request.user)
+    ).select_related('patient', 'appointment', 'admission').prefetch_related(
+        'items__test', 'items__result',
+    ).distinct()
     
     # Get recent medical records created by this doctor
     recent_medical_records = []
@@ -79,6 +95,10 @@ def doctor_dashboard(request):
         'recent_medical_records': recent_medical_records,
         'todays_appointments': today_appointments,  # Alias for template compatibility
         'published_blogs_count': published_blogs_count,
+        'active_admissions': active_admissions[:10],
+        'active_admitted_patients_count': active_admitted_patients_count,
+        'pending_lab_results': pending_lab_results,
+        'pending_lab_results_count': pending_lab_results.count(),
     }
     
     return render(request, 'appointment/doctor_dashboard.html', context)

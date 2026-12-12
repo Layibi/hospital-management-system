@@ -42,6 +42,8 @@ from .sales import (
 )
 from .prescriptions import (
     prescription_list,
+    prescription_create,
+    prescription_create_api,
 )
 from .inventory import (
     inventory_list,
@@ -86,6 +88,8 @@ __all__ = [
     "add_sale",
     "sale_detail",
     "prescription_list",
+    "prescription_create",
+    "prescription_create_api",
     "drug_request_create",
     "nurse_drug_request_list",
     "drug_request_cancel",

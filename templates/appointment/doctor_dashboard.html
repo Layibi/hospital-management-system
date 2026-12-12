@@ -8,7 +8,15 @@
     <div class="row mb-4">
         <div class="col">
             <h2><i class="fas fa-user-md text-primary me-2"></i> Doctor Dashboard</h2>
-            <p class="text-muted">Welcome back, Dr. {{ user.get_full_name }}</p>
+            <p class="text-muted">{% if user.get_full_name %}Welcome back, Dr. {{ user.get_full_name }}{% else %}Welcome back, Doctor{% endif %}</p>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a href="{% url 'lab:doctor_order_create' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-vials me-1"></i> Request Lab Test
+                </a>
+                <a href="{% url 'prescription_create' %}" class="btn btn-outline-success">
+                    <i class="fas fa-prescription-bottle-alt me-1"></i> Prescribe Medication
+                </a>
+            </div>
         </div>
     </div>
 
@@ -115,6 +123,45 @@
                     {% endif %}
                 </div>
             </div>
+
+            <div class="card shadow-sm mt-4">
+                <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Pending Lab Results</h5>
+                    <span class="badge bg-warning text-dark">{{ pending_lab_results_count }}</span>
+                </div>
+                <div class="card-body">
+                    {% for order in pending_lab_results %}
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <strong>{{ order.patient.full_name }}</strong>
+                                    <div class="small text-muted">Order #{{ order.id }} · {{ order.created_at|date:"M d, Y" }}</div>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'patient_detail' order.patient_id %}">Patient</a>
+                            </div>
+                            <ul class="small mt-2 mb-2">
+                                {% for item in order.items.all %}
+                                <li>
+                                    {{ item.test.name }}: {{ item.result.result_value }} {{ item.test.unit }}
+                                    <span class="badge {% if item.result.abnormal_flag == 'HIGH' or item.result.abnormal_flag == 'LOW' or item.result.abnormal_flag == 'POSITIVE' %}bg-danger{% else %}bg-success{% endif %}">
+                                        {{ item.result.get_abnormal_flag_display }}
+                                    </span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-sm btn-outline-success" href="{% url 'prescription_create' %}?patient_id={{ order.patient_id }}">Prescribe / Follow up</a>
+                                <form method="post" action="{% url 'lab:review_order' order.id %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit">Mark Reviewed</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% empty %}
+                    <p class="text-muted mb-0">No completed lab results are awaiting review.</p>
+                    {% endfor %}
+                </div>
+            </div>
         </div>
 
         <div class="col-lg-4">
@@ -174,7 +221,20 @@
                 </div>
             </div>
 
-
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-success text-white d-flex justify-content-between">
+                    <h5 class="mb-0">Active Admitted Patients</h5>
+                    <span class="badge bg-light text-dark">{{ active_admitted_patients_count }}</span>
+                </div>
+                <div class="card-body">
+                    {% for admission in active_admissions %}
+                    <div class="border-bottom py-2">
+                        <a href="{% url 'patient_detail' admission.patient_id %}">{{ admission.patient.full_name }}</a>
+                        <div class="small text-muted">Room {{ admission.bed.room.room_number }} · {{ admission.admission_date|date:"M d, Y" }}</div>
+                    </div>
+                    {% empty %}<p class="text-muted mb-0">No active admissions assigned to you.</p>{% endfor %}
+                </div>
+            </div>
 
             <div class="card shadow-sm">
                 <div class="card-header bg-success text-white">
@@ -189,6 +249,18 @@
                             </div>
                             <div class="progress" style="height: 10px;">
                                 <div class="progress-bar bg-primary" role="progressbar" style="width: {{ todays_appointments.count|default:0|floatformat:0 }}%;" aria-valuenow="{{ todays_appointments.count }}" aria-valuemin="0" aria-valuemax="10"></div>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>Pending Lab Results</span>
+                                <span class="badge bg-warning text-dark">{{ pending_lab_results_count }}</span>
+                            </div>
+                        </li>
+                        <li class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span>Active Admitted Patients</span>
+                                <span>{{ active_admitted_patients_count }}</span>
                             </div>
                         </li>
                         <li class="mb-3">

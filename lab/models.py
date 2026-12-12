@@ -8,6 +8,7 @@ class LabTestCatalog(models.Model):
         ('HEMATOLOGY', 'Hematology'),
         ('PARASITOLOGY', 'Parasitology'),
         ('BIOCHEMISTRY', 'Biochemistry'),
+        ('URINALYSIS', 'Urinalysis'),
         ('MICROBIOLOGY', 'Microbiology'),
         ('SEROLOGY', 'Serology'),
         ('OTHER', 'Other'),
@@ -55,6 +56,10 @@ class LabOrder(models.Model):
         'appointment.Appointment', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='lab_orders',
     )
+    admission = models.ForeignKey(
+        'patient.PatientAdmission', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='lab_orders',
+    )
     ordered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='lab_orders_placed',
@@ -63,6 +68,11 @@ class LabOrder(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    doctor_reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='reviewed_lab_orders',
+    )
+    doctor_reviewed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']

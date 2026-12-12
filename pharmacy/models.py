@@ -110,6 +110,67 @@ class MedicineItem(models.Model):
             return self.expiry_date <= timezone.now().date()
         return False
 
+
+class PrescriptionLine(models.Model):
+    """A medication line prescribed with inventory or external-pharmacy context."""
+    FREQUENCY_CHOICES = [
+        ('ONCE', 'Once a day'),
+        ('TWICE', 'Twice a day'),
+        ('THRICE', 'Three times a day'),
+        ('FOUR', 'Four times a day'),
+        ('HOURLY_4', 'Every 4 hours'),
+        ('HOURLY_6', 'Every 6 hours'),
+        ('HOURLY_8', 'Every 8 hours'),
+        ('HOURLY_12', 'Every 12 hours'),
+        ('WEEKLY', 'Once a week'),
+        ('MONTHLY', 'Once a month'),
+        ('AS_DIRECTED', 'As directed'),
+    ]
+    DURATION_UNIT_CHOICES = [
+        ('DAYS', 'Days'),
+        ('WEEKS', 'Weeks'),
+        ('MONTHS', 'Months'),
+    ]
+
+    patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='prescription_lines')
+    doctor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='prescription_lines')
+    medical_record = models.ForeignKey(
+        'patient.MedicalRecord', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='clinical_prescription_lines',
+    )
+    appointment = models.ForeignKey(
+        'appointment.Appointment', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='prescription_lines',
+    )
+    admission = models.ForeignKey(
+        'patient.PatientAdmission', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='prescription_lines',
+    )
+    medicine = models.ForeignKey(
+        MedicineItem, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='prescription_lines',
+    )
+    medication_name = models.CharField(max_length=255)
+    dosage_form = models.CharField(max_length=50, blank=True)
+    strength = models.CharField(max_length=50, blank=True)
+    dosage = models.CharField(max_length=100)
+    frequency = models.CharField(max_length=15, choices=FREQUENCY_CHOICES, default='THRICE')
+    duration = models.PositiveIntegerField(default=7)
+    duration_unit = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='DAYS')
+    instructions = models.TextField(blank=True)
+    is_from_inventory = models.BooleanField(default=False)
+    is_custom = models.BooleanField(default=False)
+    is_unavailable_form = models.BooleanField(default=False)
+    availability_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at', 'id']
+
+    def __str__(self):
+        return f'{self.medication_name} {self.strength} for {self.patient}'
+
+
 class InventoryItem(models.Model):
     """Non-medicine inventory item model (equipment, surgical instruments, consumables)"""
     name = models.CharField(max_length=200)

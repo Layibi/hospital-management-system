@@ -9,10 +9,11 @@ from django.db import IntegrityError, transaction
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from appointment.models import Appointment
-from patient.models import Patient
+from patient.models import Patient, PatientAdmission
 from users.models import User
 
 from .models import LabOrder, LabOrderItem, LabResult, LabTestCatalog
@@ -99,8 +100,10 @@ def _order_json(order):
         'id': order.pk,
         'patient': {'id': order.patient_id, 'name': order.patient.full_name, 'patient_id': order.patient.patient_id},
         'appointment_id': order.appointment_id,
+        'admission_id': order.admission_id,
         'ordered_by': order.ordered_by.get_full_name() if order.ordered_by else None,
         'status': order.status,
+        'doctor_reviewed_at': order.doctor_reviewed_at.isoformat() if order.doctor_reviewed_at else None,
         'notes': order.notes,
         'created_at': order.created_at.isoformat(),
         'items': [{
@@ -118,7 +121,7 @@ def _order_json(order):
     }
 
 
-def _create_order(patient, test_ids, ordered_by, appointment=None, notes=''):
+def _create_order(patient, test_ids, ordered_by, appointment=None, admission=None, notes=''):
     if not isinstance(test_ids, list) or not test_ids:
         raise ValueError('Select at least one test.')
     try:
@@ -136,7 +139,8 @@ def _create_order(patient, test_ids, ordered_by, appointment=None, notes=''):
         raise ValueError('One or more selected tests are unavailable.')
     with transaction.atomic():
         order = LabOrder.objects.create(
-            patient=patient, appointment=appointment, ordered_by=ordered_by, notes=notes,
+            patient=patient, appointment=appointment, admission=admission,
+            ordered_by=ordered_by, notes=notes,
         )
         LabOrderItem.objects.bulk_create([
             LabOrderItem(lab_order=order, test=test, price_at_order=test.price)
@@ -150,7 +154,9 @@ def lab_dashboard(request):
     if not (request.user.is_lab_technician or request.user.is_admin):
         messages.error(request, 'Only laboratory technicians can access the lab dashboard.')
         return redirect('dashboard')
-    orders = LabOrder.objects.select_related('patient', 'ordered_by', 'appointment').prefetch_related(
+    orders = LabOrder.objects.select_related(
+        'patient', 'ordered_by', 'appointment', 'admission',
+    ).prefetch_related(
         'items__test', 'items__result',
     )
     context = {
@@ -218,7 +224,15 @@ def order_create_api(request):
     if data is None:
         return JsonResponse({'error': 'Request body must be valid JSON.'}, status=400)
     appointment = None
+    admission = None
     appointment_id = data.get('appointment_id')
+    admission_id = data.get('admission_id')
+    patient_id = data.get('patient_id')
+    is_doctor_or_admin = request.user.is_doctor or request.user.is_admin
+    if not (is_doctor_or_admin or request.user.is_receptionist):
+        return JsonResponse({'error': 'Only doctors, reception, and administrators can create lab orders.'}, status=403)
+    if request.user.is_receptionist and (appointment_id or admission_id):
+        return JsonResponse({'error': 'Reception can create walk-in orders only.'}, status=403)
     if appointment_id:
         try:
             appointment_id = int(appointment_id)
@@ -227,19 +241,36 @@ def order_create_api(request):
         appointment = get_object_or_404(Appointment.objects.select_related('patient', 'doctor'), pk=appointment_id)
         if not (request.user.is_admin or appointment.doctor_id == request.user.pk):
             return JsonResponse({'error': 'You cannot order tests for this appointment.'}, status=403)
-        patient = appointment.patient
-        ordered_by = request.user
-    else:
-        if not _is_reception(request.user):
-            return JsonResponse({'error': 'Walk-in lab orders can only be created by reception.'}, status=403)
+        if patient_id and str(patient_id) != str(appointment.patient_id):
+            return JsonResponse({'error': 'Patient does not match the appointment.'}, status=400)
+        patient_id = appointment.patient_id
+    if admission_id:
         try:
-            patient_id = int(data.get('patient_id'))
+            admission_id = int(admission_id)
         except (TypeError, ValueError):
-            return JsonResponse({'error': 'A valid patient_id is required.'}, status=400)
-        patient = get_object_or_404(Patient, pk=patient_id)
-        ordered_by = None
+            return JsonResponse({'error': 'A valid admission_id is required.'}, status=400)
+        admission = get_object_or_404(
+            PatientAdmission.objects.select_related('patient', 'admitting_doctor'),
+            pk=admission_id,
+        )
+        if not (request.user.is_admin or admission.admitting_doctor_id == request.user.pk):
+            return JsonResponse({'error': 'You cannot order tests for this admission.'}, status=403)
+        if patient_id and str(patient_id) != str(admission.patient_id):
+            return JsonResponse({'error': 'Patient does not match the admission.'}, status=400)
+        patient_id = admission.patient_id
+    if not patient_id:
+        return JsonResponse({'error': 'patient_id is required.'}, status=400)
     try:
-        order = _create_order(patient, data.get('test_ids'), ordered_by, appointment, data.get('notes', ''))
+        patient_id = int(patient_id)
+    except (TypeError, ValueError):
+        return JsonResponse({'error': 'A valid patient_id is required.'}, status=400)
+    patient = get_object_or_404(Patient, pk=patient_id)
+    ordered_by = request.user if is_doctor_or_admin else None
+    try:
+        order = _create_order(
+            patient, data.get('test_ids'), ordered_by,
+            appointment=appointment, admission=admission, notes=data.get('notes', ''),
+        )
     except ValueError as exc:
         return JsonResponse({'error': str(exc)}, status=400)
     return JsonResponse(_order_json(order), status=201)
@@ -249,15 +280,62 @@ def order_create_api(request):
 @require_GET
 def order_detail_api(request, order_id):
     order = get_object_or_404(
-        LabOrder.objects.select_related('patient', 'ordered_by').prefetch_related('items__test', 'items__result'),
+        LabOrder.objects.select_related(
+            'patient', 'ordered_by', 'appointment__doctor', 'admission__admitting_doctor',
+        ).prefetch_related('items__test', 'items__result'),
         pk=order_id,
     )
-    if request.user.role == User.DOCTOR and order.appointment_id and order.appointment.doctor_id != request.user.pk:
-        return JsonResponse({'error': 'You cannot view this order.'}, status=403)
     if not (request.user.is_admin or request.user.is_receptionist or request.user.is_lab_technician
-            or (order.appointment and order.appointment.doctor_id == request.user.pk)):
+            or _doctor_can_access_order(request.user, order)):
         return JsonResponse({'error': 'You cannot view this order.'}, status=403)
     return JsonResponse(_order_json(order))
+
+
+def _doctor_can_access_order(user, order):
+    return user.is_doctor and (
+        order.ordered_by_id == user.pk
+        or (order.appointment_id and order.appointment.doctor_id == user.pk)
+        or (order.admission_id and order.admission.admitting_doctor_id == user.pk)
+    )
+
+
+@login_required
+@require_POST
+def review_order_api(request, order_id):
+    if not request.user.is_doctor:
+        return JsonResponse({'error': 'Only doctors can review lab results.'}, status=403)
+    order = get_object_or_404(
+        LabOrder.objects.select_related('appointment__doctor', 'admission__admitting_doctor'),
+        pk=order_id,
+    )
+    if not _doctor_can_access_order(request.user, order):
+        return JsonResponse({'error': 'You cannot review this lab order.'}, status=403)
+    if order.status != LabOrder.COMPLETED:
+        return JsonResponse({'error': 'Only completed lab orders can be reviewed.'}, status=409)
+    if order.doctor_reviewed_at is None:
+        order.doctor_reviewed_by = request.user
+        order.doctor_reviewed_at = timezone.now()
+        order.save(update_fields=['doctor_reviewed_by', 'doctor_reviewed_at', 'updated_at'])
+    return JsonResponse(_order_json(order))
+
+
+@login_required
+@require_POST
+def review_order(request, order_id):
+    order = get_object_or_404(
+        LabOrder.objects.select_related('appointment__doctor', 'admission__admitting_doctor'),
+        pk=order_id,
+    )
+    if not _doctor_can_access_order(request.user, order):
+        messages.error(request, 'You cannot review this lab order.')
+    elif order.status != LabOrder.COMPLETED:
+        messages.error(request, 'Only completed lab orders can be reviewed.')
+    else:
+        order.doctor_reviewed_by = request.user
+        order.doctor_reviewed_at = timezone.now()
+        order.save(update_fields=['doctor_reviewed_by', 'doctor_reviewed_at', 'updated_at'])
+        messages.success(request, f'Lab order #{order.pk} marked as reviewed.')
+    return redirect('doctor_dashboard')
 
 
 @login_required
@@ -353,12 +431,76 @@ def request_order(request, appointment_id):
         return redirect('appointment_detail', pk=appointment.pk)
     test_ids = request.POST.getlist('test_ids')
     try:
-        _create_order(appointment.patient, test_ids, request.user, appointment, request.POST.get('notes', ''))
+        _create_order(
+            appointment.patient, test_ids, request.user,
+            appointment=appointment, notes=request.POST.get('notes', ''),
+        )
     except ValueError as exc:
         messages.error(request, str(exc))
     else:
         messages.success(request, 'Lab order submitted. Reception must confirm payment before sample collection.')
     return redirect('appointment_detail', pk=appointment.pk)
+
+
+@login_required
+def doctor_order_create(request):
+    if not request.user.is_doctor:
+        messages.error(request, 'Only doctors can request lab tests.')
+        return redirect('dashboard')
+    if request.method == 'POST':
+        try:
+            patient = Patient.objects.get(pk=request.POST.get('patient_id'))
+            appointment = None
+            admission = None
+            appointment_id = request.POST.get('appointment_id')
+            admission_id = request.POST.get('admission_id')
+            if appointment_id:
+                appointment = get_object_or_404(
+                    Appointment.objects.select_related('patient', 'doctor'),
+                    pk=appointment_id,
+                )
+                if appointment.doctor_id != request.user.pk or appointment.patient_id != patient.pk:
+                    raise ValueError('Selected appointment does not match this patient and doctor.')
+            if admission_id:
+                admission = get_object_or_404(
+                    PatientAdmission.objects.select_related('patient', 'admitting_doctor'),
+                    pk=admission_id,
+                )
+                if admission.admitting_doctor_id != request.user.pk or admission.patient_id != patient.pk:
+                    raise ValueError('Selected admission does not match this patient and doctor.')
+            _create_order(
+                patient, request.POST.getlist('test_ids'), request.user,
+                appointment=appointment, admission=admission,
+                notes=request.POST.get('notes', ''),
+            )
+        except (Patient.DoesNotExist, ValueError) as exc:
+            messages.error(request, str(exc) or 'Select a valid patient.')
+        else:
+            messages.success(request, 'Lab order submitted to reception for payment.')
+            return redirect('patient_detail', pk=patient.pk)
+    else:
+        patient = None
+        patient_id = request.GET.get('patient_id')
+        if patient_id:
+            patient = get_object_or_404(Patient, pk=patient_id)
+        appointment_id = request.GET.get('appointment_id')
+        admission_id = request.GET.get('admission_id')
+        appointments = Appointment.objects.filter(
+            doctor=request.user, status__in=[Appointment.SCHEDULED, Appointment.CONFIRMED],
+        ).select_related('patient').order_by('date', 'start_time')
+        admissions = PatientAdmission.objects.filter(
+            admitting_doctor=request.user, discharge_date__isnull=True,
+        ).select_related('patient').order_by('-admission_date')
+        context = {
+            'patient': patient,
+            'appointments': appointments,
+            'admissions': admissions,
+            'selected_appointment_id': appointment_id,
+            'selected_admission_id': admission_id,
+            'catalog': LabTestCatalog.objects.all(),
+        }
+        return render(request, 'lab/doctor_order_form.html', context)
+    return redirect('lab:doctor_order_create')
 
 
 @login_required

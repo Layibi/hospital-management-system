@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Request Lab Tests{% endblock %}
+
+{% block extra_css %}
+<style>
+    [data-live-search] { position: relative; }
+    [data-live-search-results] { z-index: 20; max-height: 16rem; overflow-y: auto; }
+    .lab-test-option { border-bottom: 1px solid #e9ecef; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="h3 mb-4">Request Laboratory Tests</h1>
+    {% if messages %}{% for message in messages %}<div class="alert alert-{{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+    <form method="post" class="card shadow-sm">
+        {% csrf_token %}
+        <div class="card-body">
+            <div class="mb-4" data-live-search data-search-url="{% url 'patient_search_api' %}" data-query-param="q">
+                <label for="clinical-patient-search" class="form-label">Patient</label>
+                <div class="input-group">
+                    <input id="clinical-patient-search" class="form-control" data-live-search-input
+                           type="search" autocomplete="off" placeholder="Search name, patient ID, or phone"
+                           aria-controls="clinical-patient-results" aria-expanded="false"
+                           {% if patient %}value="{{ patient.patient_id }} - {{ patient.full_name }}"{% endif %}>
+                    <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
+                </div>
+                <input type="hidden" name="patient_id" data-live-search-value {% if patient %}value="{{ patient.id }}"{% endif %}>
+                <div id="clinical-patient-results" class="list-group position-absolute w-100" role="listbox" data-live-search-results hidden></div>
+                <div data-live-search-status role="status" aria-live="polite" class="form-text" {% if patient %}data-initial-status{% else %}hidden{% endif %}>{% if patient %}Selected: {{ patient.patient_id }} - {{ patient.full_name }}{% endif %}</div>
+            </div>
+
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <label class="form-label" for="appointment">Appointment (optional)</label>
+                    <select class="form-select" name="appointment_id" id="appointment">
+                        <option value="">No appointment / select admission below</option>
+                        {% for appointment in appointments %}
+                        <option value="{{ appointment.id }}" {% if appointment.id|stringformat:"s" == selected_appointment_id %}selected{% endif %}>
+                            {{ appointment.patient.full_name }} · {{ appointment.date|date:"M d, Y" }} · {{ appointment.get_status_display }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="admission">Active admission (optional)</label>
+                    <select class="form-select" name="admission_id" id="admission">
+                        <option value="">No active admission</option>
+                        {% for admission in admissions %}
+                        <option value="{{ admission.id }}" {% if admission.id|stringformat:"s" == selected_admission_id %}selected{% endif %}>
+                            {{ admission.patient.full_name }} · Room {{ admission.bed.room.room_number }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-text mt-2">The selected visit or admission must belong to the patient chosen above.</div>
+            </div>
+
+            <div class="mb-3">
+                <label for="test-search" class="form-label">Search tests</label>
+                <input id="test-search" type="search" class="form-control" placeholder="Filter by test or category">
+            </div>
+            <div id="test-options" class="border rounded p-3" style="max-height: 20rem; overflow-y: auto;">
+                {% for test in catalog %}
+                <label class="form-check lab-test-option py-2" data-test-search="{{ test.name|lower }} {{ test.get_category_display|lower }} {{ test.code|lower }}">
+                    <input class="form-check-input" type="checkbox" name="test_ids" value="{{ test.id }}">
+                    <span class="form-check-label">
+                        <strong>{{ test.name }}</strong> · {{ test.get_category_display }} · {{ test.get_sample_type_display }}
+                        <span class="text-muted">· UGX {{ test.price }}</span>
+                        {% if test.reference_range %}<small class="d-block text-muted">Reference: {{ test.reference_range }}{% if test.unit %} {{ test.unit }}{% endif %}</small>{% endif %}
+                    </span>
+                </label>
+                {% empty %}<p class="text-muted mb-0">No catalog tests are available yet.</p>{% endfor %}
+            </div>
+            <div class="mt-3">
+                <label class="form-label" for="notes">Clinical notes</label>
+                <textarea class="form-control" id="notes" name="notes" rows="2"></textarea>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-between">
+            <a href="{% if patient %}{% url 'patient_detail' patient.id %}{% else %}{% url 'doctor_dashboard' %}{% endif %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Submit Order</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/live_search.js' %}"></script>
+<script>
+    const testSearch = document.getElementById('test-search');
+    if (testSearch) {
+        testSearch.addEventListener('input', function () {
+            const query = this.value.trim().toLowerCase();
+            document.querySelectorAll('[data-test-search]').forEach(function (test) {
+                test.hidden = !test.dataset.testSearch.includes(query);
+            });
+        });
+    }
+</script>
+{% endblock %}

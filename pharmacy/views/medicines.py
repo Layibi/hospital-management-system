@@ -223,24 +223,35 @@ def edit_medicine(request, pk):
     return render(request, 'pharmacy/edit_medicine.html', context)
 
 
+@login_required
 def medicine_search_api(request):
     """API endpoint for medicine search with autocomplete suggestions"""
-    query = request.GET.get('query', '')
+    query = request.GET.get('query', '').strip()
     results = []
     
-    if query and len(query) >= 2:  # Only search if query is at least 2 characters
+    if query:
         medicines = MedicineItem.objects.filter(
+            is_active=True,
+        ).filter(
             Q(name__icontains=query) | 
             Q(generic_name__icontains=query)
-        ).order_by('name')[:10]  # Limit to 10 results
+        ).filter(
+            Q(expiry_date__isnull=True) | Q(expiry_date__gt=timezone.now().date())
+        ).select_related('manufacturer', 'category').order_by('name', 'strength', 'dosage_form')[:20]
         
         # Format results
         for medicine in medicines:
+            form_strength = ' '.join(filter(None, [medicine.dosage_form, medicine.strength]))
+            generic = f' ({medicine.generic_name})' if medicine.generic_name else ''
             results.append({
                 'id': medicine.id,
                 'name': medicine.name,
                 'generic_name': medicine.generic_name or '',
+                'text': f'{medicine.name}{generic} · {form_strength or "form/strength not specified"} · Available stock: {medicine.stock_quantity}',
                 'strength': medicine.strength or '',
+                'dosage_form': medicine.dosage_form or '',
+                'stock_quantity': medicine.stock_quantity,
+                'is_available': medicine.stock_quantity > 0,
                 'manufacturer': medicine.manufacturer.name if medicine.manufacturer else '',
                 'category': medicine.category.name
             })
