@@ -8,15 +8,7 @@
     <div class="row mb-4">
         <div class="col">
             <h2><i class="fas fa-user-md text-primary me-2"></i> Doctor Dashboard</h2>
-            <p class="text-muted">{% if user.get_full_name %}Welcome back, Dr. {{ user.get_full_name }}{% else %}Welcome back, Doctor{% endif %}</p>
-            <div class="d-flex flex-wrap gap-2 mt-3">
-                <a href="{% url 'lab:doctor_order_create' %}" class="btn btn-outline-primary">
-                    <i class="fas fa-vials me-1"></i> Request Lab Test
-                </a>
-                <a href="{% url 'prescription_create' %}" class="btn btn-outline-success">
-                    <i class="fas fa-prescription-bottle-alt me-1"></i> Prescribe Medication
-                </a>
-            </div>
+            <p class="text-muted">{% if user.get_full_name %}Welcome back, {{ user.get_full_name }}{% else %}Welcome back, Doctor{% endif %}</p>
         </div>
     </div>
 
@@ -61,6 +53,8 @@
                                             </td>
                                             <td>
                                                 <a href="{% url 'appointment_detail' appointment.id %}" class="btn btn-sm btn-outline-primary">View</a>
+                                                <a href="{% url 'lab:doctor_order_create' %}?patient_id={{ appointment.patient_id }}" class="btn btn-sm btn-outline-secondary" aria-label="Request lab test for {{ appointment.patient.full_name }}">Lab</a>
+                                                <a href="{% url 'prescription_create' %}?patient_id={{ appointment.patient_id }}" class="btn btn-sm btn-outline-success" aria-label="Prescribe medication for {{ appointment.patient.full_name }}">Prescribe</a>
                                             </td>
                                         </tr>
                                     {% endfor %}
@@ -236,46 +230,6 @@
                 </div>
             </div>
 
-            <div class="card shadow-sm">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i> Activity Summary</h5>
-                </div>
-                <div class="card-body">
-                    <ul class="list-unstyled">
-                        <li class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span>Today's Appointments</span>
-                                <span>{{ todays_appointments.count }}</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ todays_appointments.count|default:0|floatformat:0 }}%;" aria-valuenow="{{ todays_appointments.count }}" aria-valuemin="0" aria-valuemax="10"></div>
-                            </div>
-                        </li>
-                        <li class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span>Pending Lab Results</span>
-                                <span class="badge bg-warning text-dark">{{ pending_lab_results_count }}</span>
-                            </div>
-                        </li>
-                        <li class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <span>Active Admitted Patients</span>
-                                <span>{{ active_admitted_patients_count }}</span>
-                            </div>
-                        </li>
-                        <li class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <span>Upcoming Appointments</span>
-                                <span>{{ upcoming_appointments.count }}</span>
-                            </div>
-                            <div class="progress" style="height: 10px;">
-                                <div class="progress-bar bg-success" role="progressbar" style="width: {{ upcoming_appointments.count|default:0|floatformat:0 }}0%;" aria-valuenow="{{ upcoming_appointments.count }}" aria-valuemin="0" aria-valuemax="5"></div>
-                            </div>
-                        </li>
-
-                    </ul>
-                </div>
-            </div>
         </div>
     </div>
 </div>

@@ -276,6 +276,8 @@
             }
         }
     </style>
+
+    <link rel="stylesheet" href="{% static 'css/clinical-ui.css' %}?v=1">
     
     {% block extra_css %}{% endblock %}
 </head>
@@ -324,16 +326,6 @@
             <li>
                 <a href="{% url 'admission_list' %}" class="{% if 'admission' in request.resolver_match.url_name %}active{% endif %}">
                     <i class="fas fa-bed"></i> Admitted Patients
-                </a>
-            </li>
-            <li>
-                <a href="{% url 'doctor_leave_history' %}" class="{% if request.resolver_match.url_name == 'doctor_leave_history' %}active{% endif %}">
-                    <i class="fas fa-calendar-minus"></i> Leave Management
-                </a>
-            </li>
-            <li>
-                <a href="{% url 'website:blog' %}" class="{% if 'blog' in request.resolver_match.url_name %}active{% endif %}">
-                    <i class="fas fa-blog"></i> Blog
                 </a>
             </li>
             {% endif %}
@@ -488,7 +480,19 @@
             </li>
             {% endif %}
             
-            <!-- Common Menu Items -->
+            <li class="sidebar-section-label">Account & resources</li>
+            {% if user.is_doctor %}
+            <li>
+                <a href="{% url 'doctor_leave_history' %}" class="{% if request.resolver_match.url_name == 'doctor_leave_history' %}active{% endif %}">
+                    <i class="fas fa-calendar-minus"></i> Leave Management
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'website:blog' %}" class="{% if 'blog' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fas fa-blog"></i> Blog
+                </a>
+            </li>
+            {% endif %}
             <li>
                 <a href="{% url 'profile' %}" class="{% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
                     <i class="fas fa-user-circle"></i> My Profile
@@ -508,13 +512,11 @@
         <div class="container-fluid">
             <!-- Top Navigation Bar -->
             <div class="top-navbar d-flex justify-content-between align-items-center">
-                <button id="sidebarToggle" class="btn d-md-none">
+                <button id="sidebarToggle" class="btn d-md-none" aria-label="Open navigation">
                     <i class="fas fa-bars"></i>
                 </button>
                 
-                <div>
-                    <h4 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h4>
-                </div>
+                <div class="topbar-spacer"></div>
                 
                 <div class="d-flex align-items-center">
                     <!-- Notification Bell for Receptionists -->
@@ -550,7 +552,8 @@
                         {% else %}
                         <i class="fas fa-user-circle me-1"></i>
                         {% endif %}
-                        {{ user.get_full_name|default:user.username }}
+                        <span class="user-indicator-name">{{ user.get_full_name|default:user.username }}</span>
+                        <span class="user-indicator-role">{{ user.get_role_display }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
                         <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user me-2"></i> Profile</a></li>
