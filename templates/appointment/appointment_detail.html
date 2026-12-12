@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load humanize %}
 {% load crispy_forms_tags %}
 
 {% block title %}Appointment Details{% endblock %}
@@ -120,7 +121,7 @@
                                     <label for="lab-tests" class="form-label">Select one or more tests</label>
                                     <select id="lab-tests" name="test_ids" class="form-select" multiple required size="6">
                                         {% for test in lab_catalog %}
-                                        <option value="{{ test.id }}" data-search="{{ test.name|lower }} {{ test.get_category_display|lower }}">{{ test.name }} ({{ test.get_category_display }}) — UGX {{ test.price }}</option>
+                                        <option value="{{ test.id }}" data-search="{{ test.name|lower }} {{ test.get_category_display|lower }}">{{ test.name }} ({{ test.get_category_display }}) — UGX {{ test.price|floatformat:0|intcomma }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>

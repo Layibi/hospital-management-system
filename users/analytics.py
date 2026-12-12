@@ -5,6 +5,7 @@ Aggregates metrics across all apps. Imports app models lazily inside the
 function to avoid import-time circular dependencies.
 """
 from datetime import timedelta
+from decimal import Decimal
 
 
 def hospital_analytics():
@@ -115,4 +116,177 @@ def hospital_analytics():
         'front_desk': front_desk,
         'recent_admissions': recent_admissions,
         'recent_sales': recent_sales,
+        'finance': financial_analytics(),
+    }
+
+
+def financial_analytics():
+    """Return recorded billing, pharmacy collection, and restock figures."""
+    from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+    from django.utils import timezone
+
+    from billing.models import Bill, BillItem, Payment
+    from pharmacy.models import Purchase, Sale
+
+    now = timezone.now()
+    today = timezone.localdate()
+    thirty_days_ago = now - timedelta(days=30)
+    thirty_days_ago_date = thirty_days_ago.date()
+    zero = Decimal('0')
+
+    def total(queryset, field):
+        return queryset.aggregate(value=Sum(field))['value'] or zero
+
+    paid_sales = Sale.objects.filter(payment_status__iexact='paid')
+    recent_payments = Payment.objects.filter(payment_date__gte=thirty_days_ago)
+    recent_paid_sales = paid_sales.filter(sale_date__gte=thirty_days_ago)
+    billable = Bill.objects.exclude(status=Bill.CANCELLED)
+    recent_bills = billable.filter(bill_date__gte=thirty_days_ago_date)
+    bill_net_amount = ExpressionWrapper(
+        F('total_amount') - F('discount'),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+    bill_balance = ExpressionWrapper(
+        F('total_amount') - F('discount') - F('paid_amount') - F('insurance_coverage_amount'),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+
+    payment_method_labels = {
+        Bill.CASH: 'Cash',
+        Bill.CARD: 'Card',
+        Bill.BANK_TRANSFER: 'Bank transfer',
+        Bill.INSURANCE: 'Insurance / corporate',
+        Bill.MOBILE_PAYMENT: 'Mobile money',
+        Sale.MOBILE_PAYMENT: 'Mobile money',
+    }
+    method_totals = {
+        label: zero
+        for label in ('Cash', 'Mobile money', 'Card', 'Bank transfer', 'Insurance / corporate')
+    }
+    for row in recent_payments.values('payment_method').annotate(amount=Sum('amount')):
+        label = payment_method_labels.get(row['payment_method'], 'Other')
+        method_totals[label] = method_totals.get(label, zero) + row['amount']
+    for row in recent_paid_sales.values('payment_method').annotate(amount=Sum('total')):
+        label = payment_method_labels.get(row['payment_method'], 'Other')
+        method_totals[label] = method_totals.get(label, zero) + row['amount']
+
+    billing_collections_today = total(
+        Payment.objects.filter(payment_date__date=today), 'amount',
+    )
+    pharmacy_collections_today = total(
+        paid_sales.filter(sale_date__date=today), 'total',
+    )
+    billing_collections_30d = total(recent_payments, 'amount')
+    pharmacy_collections_30d = total(recent_paid_sales, 'total')
+    billing_collections_all = total(Payment.objects.all(), 'amount')
+    pharmacy_collections_all = total(paid_sales, 'total')
+
+    pending_bills = billable.filter(status__in=[Bill.PENDING, Bill.PARTIALLY_PAID])
+    unpaid_bill_balance = pending_bills.annotate(balance=bill_balance).aggregate(
+        value=Sum('balance'),
+    )['value'] or zero
+    unpaid_pharmacy_sales = Sale.objects.filter(
+        payment_status__in=['Pending', 'Unpaid', 'Partially Paid'],
+    )
+
+    received_purchases = Purchase.objects.filter(status=Purchase.RECEIVED)
+    recent_received_purchases = received_purchases.filter(
+        purchase_date__gte=thirty_days_ago_date,
+    )
+
+    bill_discounts = total(recent_bills, 'discount')
+    sale_discounts = total(
+        Sale.objects.filter(sale_date__gte=thirty_days_ago, discount__gt=0),
+        'discount',
+    )
+    recent_discount_items = []
+    for bill in Bill.objects.filter(
+        bill_date__gte=thirty_days_ago_date,
+        discount__gt=0,
+    ).select_related('patient').order_by('-bill_date')[:5]:
+        recent_discount_items.append({
+            'reference': bill.bill_number,
+            'patient': bill.patient.full_name,
+            'amount': bill.discount,
+            'date': bill.bill_date,
+            'source': 'Bill discount',
+        })
+    for sale in Sale.objects.filter(
+        sale_date__gte=thirty_days_ago,
+        discount__gt=0,
+    ).select_related('patient').order_by('-sale_date')[:5]:
+        recent_discount_items.append({
+            'reference': sale.invoice_number or 'Pharmacy sale',
+            'patient': sale.patient.full_name if sale.patient else 'Walk-in',
+            'amount': sale.discount,
+            'date': sale.sale_date,
+            'source': 'Pharmacy discount',
+        })
+    recent_discount_items.sort(key=lambda item: item['date'].isoformat(), reverse=True)
+
+    transactions = []
+    for payment in Payment.objects.select_related('bill', 'bill__patient').order_by('-payment_date')[:5]:
+        transactions.append({
+            'date': payment.payment_date,
+            'kind': 'Bill payment',
+            'reference': payment.receipt_number,
+            'patient': payment.bill.patient.full_name,
+            'method': payment.get_payment_method_display(),
+            'amount': payment.amount,
+        })
+    for sale in Sale.objects.select_related('patient').order_by('-sale_date')[:5]:
+        transactions.append({
+            'date': sale.sale_date,
+            'kind': 'Pharmacy sale',
+            'reference': sale.invoice_number or 'Sale',
+            'patient': sale.patient.full_name if sale.patient else 'Walk-in',
+            'method': sale.get_payment_method_display(),
+            'status': sale.payment_status,
+            'amount': sale.total,
+        })
+    for purchase in received_purchases.select_related('supplier').order_by('-purchase_date')[:5]:
+        transactions.append({
+            'date': purchase.purchase_date,
+            'kind': 'Received restock',
+            'reference': purchase.invoice_number or 'Purchase',
+            'patient': purchase.supplier.name,
+            'method': purchase.payment_status,
+            'amount': purchase.total_amount,
+        })
+    transactions.sort(key=lambda item: item['date'].isoformat(), reverse=True)
+
+    item_type_labels = dict(BillItem.ITEM_TYPE_CHOICES)
+    billed_by_service = [
+        {
+            'label': item_type_labels.get(row['item_type'], row['item_type']),
+            'amount': row['amount'] or zero,
+        }
+        for row in BillItem.objects.filter(
+            bill__bill_date__gte=thirty_days_ago_date,
+        ).exclude(
+            bill__status=Bill.CANCELLED,
+        ).values('item_type').annotate(amount=Sum('total_price')).order_by('item_type')
+    ]
+
+    return {
+        'collections_today': billing_collections_today + pharmacy_collections_today,
+        'collections_30d': billing_collections_30d + pharmacy_collections_30d,
+        'collections_all': billing_collections_all + pharmacy_collections_all,
+        'billing_collections_30d': billing_collections_30d,
+        'pharmacy_collections_30d': pharmacy_collections_30d,
+        'billed_today': billable.filter(bill_date=today).aggregate(value=Sum(bill_net_amount))['value'] or zero,
+        'billed_30d': recent_bills.aggregate(value=Sum(bill_net_amount))['value'] or zero,
+        'unpaid_balances': unpaid_bill_balance + total(unpaid_pharmacy_sales, 'total'),
+        'restock_received_30d': total(recent_received_purchases, 'total_amount'),
+        'restock_unpaid': total(received_purchases.filter(payment_status__iexact='unpaid'), 'total_amount'),
+        'discounts_30d': bill_discounts + sale_discounts,
+        'payment_methods': [
+            {'label': label, 'amount': amount}
+            for label, amount in method_totals.items()
+        ],
+        'billed_by_service': billed_by_service,
+        'recent_transactions': transactions[:10],
+        'recent_discounts': recent_discount_items[:8],
+        'shift_tracking_available': False,
+        'refund_tracking_available': False,
     }

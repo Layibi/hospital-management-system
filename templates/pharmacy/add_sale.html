@@ -165,6 +165,8 @@
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const formatUGX = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
+        const parseUGX = value => parseFloat(String(value).replace(/,/g, '')) || 0;
         const addItemBtn = document.getElementById('add-item');
         const saleItems = document.getElementById('sale-items');
         const customerTypeSelect = document.getElementById('customer-type');
@@ -213,17 +215,17 @@
             const quantity = parseInt(item.querySelector('.quantity').value) || 0;
             const itemDiscount = parseFloat(item.querySelector('.item-discount').value) || 0;
             const subtotal = (unitPrice * quantity) - itemDiscount;
-            item.querySelector('.subtotal').value = subtotal.toFixed(2);
+            item.querySelector('.subtotal').value = formatUGX(subtotal);
         }
         
         // Function to calculate total amount
         function calculateTotal() {
             let total = 0;
             document.querySelectorAll('.subtotal').forEach(function(subtotalField) {
-                total += parseFloat(subtotalField.value) || 0;
+                total += parseUGX(subtotalField.value);
             });
             
-            document.getElementById('total-amount').value = total.toFixed(2);
+            document.getElementById('total-amount').value = formatUGX(total);
             
             // Calculate tax and final amount
             const discount = parseFloat(document.getElementById('discount').value) || 0;
@@ -231,8 +233,8 @@
             const tax = subtotalAfterDiscount * 0.05; // 5% tax
             const finalAmount = subtotalAfterDiscount + tax;
             
-            document.getElementById('tax').value = tax.toFixed(2);
-            document.getElementById('final-amount').value = finalAmount.toFixed(2);
+            document.getElementById('tax').value = formatUGX(tax);
+            document.getElementById('final-amount').value = formatUGX(finalAmount);
         }
         
         // Add event listeners to medicine select, quantity and discount fields

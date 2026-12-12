@@ -39,6 +39,10 @@ class User(AbstractUser):
         choices=ROLE_CHOICES,
         default=RECEPTIONIST,
     )
+    can_view_finances = models.BooleanField(
+        default=False,
+        help_text="Allow this user to view financial summaries and transactions.",
+    )
     
     # Additional fields for staff
     phone_number = models.CharField(max_length=15, blank=True)
@@ -77,6 +81,9 @@ class User(AbstractUser):
     
     def save(self, *args, **kwargs):
         """Override save to handle profile picture changes"""
+        if self.role == self.ADMIN:
+            self.can_view_finances = True
+
         # If this is an existing user with a new profile picture
         if self.pk:
             try:
@@ -93,6 +100,10 @@ class User(AbstractUser):
     @property
     def is_admin(self):
         return self.role == self.ADMIN
+
+    @property
+    def has_finance_access(self):
+        return self.is_admin or self.can_view_finances
     
     @property
     def is_doctor(self):

@@ -1,0 +1,254 @@
+/* Shared small-screen disclosure patterns for all roles and management views. */
+@media (max-width: 767.98px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .content {
+        min-height: 100vh;
+        padding: 10px;
+    }
+
+    .content > .container-fluid,
+    .main-content > .container,
+    .main-content > .container-fluid,
+    .container.py-4,
+    .container-fluid.py-4,
+    .container.mt-4,
+    .container-fluid.py-3 {
+        width: 100%;
+        max-width: 100%;
+        padding-right: 8px;
+        padding-left: 8px;
+    }
+
+    .top-navbar {
+        min-height: 48px;
+        margin-bottom: 12px;
+        padding: 6px 8px;
+    }
+
+    .top-navbar .user-indicator-role,
+    .top-navbar .dropdown-toggle .user-indicator-name {
+        display: none;
+    }
+
+    .top-navbar .dropdown-menu {
+        max-width: calc(100vw - 24px);
+    }
+
+    h1,
+    h2 {
+        font-size: 1.35rem;
+    }
+
+    h3 {
+        font-size: 1.15rem;
+    }
+
+    h4,
+    h5 {
+        font-size: 1rem;
+    }
+
+    .card {
+        margin-bottom: 12px;
+    }
+
+    .card-header {
+        padding: 10px 12px;
+    }
+
+    .card-body {
+        padding: 12px;
+    }
+
+    .card-body > small.text-muted,
+    .card-body .mb-2 > small.text-muted,
+    .list-group-item small.text-muted,
+    .inquiry-card p,
+    .border.rounded p,
+    .border-bottom .text-muted {
+        display: none;
+    }
+
+    .card-header .small,
+    .card-header .text-muted {
+        display: none;
+    }
+
+    .badge {
+        max-width: 100%;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .btn,
+    .btn-sm,
+    .btn-lg {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .d-flex.gap-2,
+    .d-flex.gap-3,
+    .d-grid.gap-2,
+    .d-grid.gap-3 {
+        width: 100%;
+    }
+
+    form.row,
+    form.row.g-2,
+    form.row.g-3,
+    form .row {
+        margin-right: 0;
+        margin-left: 0;
+    }
+
+    form.row > [class*="col-"],
+    form .row > [class*="col-"] {
+        width: 100%;
+        max-width: 100%;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    form .form-control,
+    form .form-select,
+    form .btn,
+    form button {
+        width: 100%;
+    }
+
+    form .input-group {
+        flex-wrap: nowrap;
+    }
+
+    .table-responsive {
+        overflow-x: visible;
+    }
+
+    .table-responsive > .table,
+    .table-responsive > .table tbody,
+    .table-responsive > .table tr,
+    .table-responsive > .table td {
+        width: 100%;
+    }
+
+    .table-responsive > .table {
+        display: block;
+    }
+
+    .table-responsive > .table thead {
+        display: none;
+    }
+
+    .table-responsive > .table tbody {
+        display: block;
+    }
+
+    .table-responsive > .table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        margin: 0;
+        padding: 10px;
+        border: 0;
+        border-bottom: 1px solid var(--clinical-border);
+    }
+
+    .table-responsive > .table tbody td {
+        display: none;
+        min-width: 0;
+        padding: 4px 6px;
+        border: 0;
+    }
+
+    .table-responsive > .table tbody td:nth-child(1),
+    .table-responsive > .table tbody td:nth-child(2),
+    .table-responsive > .table tbody td:last-child {
+        display: flex;
+    }
+
+    .table-responsive > .table tbody td:nth-child(1) {
+        flex: 0 0 36px;
+        width: 36px;
+    }
+
+    .table-responsive > .table tbody td:nth-child(2) {
+        flex: 1 1 calc(100% - 36px);
+        width: calc(100% - 36px);
+    }
+
+    .table-responsive > .table tbody td:last-child {
+        flex: 1 1 100%;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding-top: 8px;
+    }
+
+    .table-responsive > .table tbody td:last-child .btn,
+    .table-responsive > .table tbody td:last-child form {
+        flex: 0 1 auto;
+        width: auto;
+    }
+
+    .mobile-row-details {
+        flex: 1 1 100%;
+        width: 100%;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #edf1f5;
+    }
+
+    .mobile-row-details:empty {
+        display: none;
+    }
+
+    .mobile-detail-item {
+        display: grid;
+        grid-template-columns: minmax(90px, 40%) 1fr;
+        gap: 8px;
+        padding: 3px 0;
+        font-size: 13px;
+    }
+
+    .mobile-detail-item strong {
+        color: #64748b;
+        font-size: 11px;
+        letter-spacing: .02em;
+    }
+
+    .mobile-row-disclosure {
+        width: auto !important;
+        min-height: 34px;
+    }
+
+    .responsive-list-item-extra {
+        display: none;
+    }
+
+    .responsive-list-item-extra.is-open {
+        display: block;
+    }
+
+    .responsive-list-toggle {
+        width: 100%;
+        margin-top: 6px;
+    }
+
+    .main-content .row.g-2,
+    .main-content .row.g-3 {
+        --bs-gutter-x: 8px;
+        --bs-gutter-y: 8px;
+    }
+
+    footer {
+        padding: 8px 4px 16px;
+    }
+}

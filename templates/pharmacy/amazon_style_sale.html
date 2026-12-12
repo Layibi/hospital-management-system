@@ -295,6 +295,7 @@
 {% block extra_js %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const formatUGX = value => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value);
         // DOM Elements
         const medicineSearch = document.getElementById('medicine-search');
         const searchBtn = document.getElementById('search-btn');
@@ -510,7 +511,7 @@
                 const strengthText = medicine.strength ? ` - ${medicine.strength}` : '';
                 medicineCard.querySelector('.medicine-generic-name').textContent = `${genericText}${strengthText}`;
                 
-                medicineCard.querySelector('.medicine-price').textContent = `UGX ${medicine.selling_price}`;
+                medicineCard.querySelector('.medicine-price').textContent = `UGX ${formatUGX(medicine.selling_price)}`;
                 
                 const stockSpan = medicineCard.querySelector('.medicine-stock');
                 stockSpan.textContent = `Stock: ${medicine.stock_quantity}`;
@@ -599,7 +600,7 @@
                 quantityInput.max = item.max_quantity;
                 
                 const itemSubtotal = (item.price * item.quantity) - item.discount;
-                cartItem.querySelector('.item-subtotal').value = itemSubtotal.toFixed(2);
+                cartItem.querySelector('.item-subtotal').value = formatUGX(itemSubtotal);
                 
                 // Show prescription warning if required
                 if (item.requires_prescription) {
@@ -693,7 +694,7 @@
                 const recentlyViewedItem = recentlyViewedTemplate.content.cloneNode(true);
                 
                 recentlyViewedItem.querySelector('.recently-viewed-name').textContent = item.name;
-                recentlyViewedItem.querySelector('.recently-viewed-price').textContent = `UGX ${item.price}`;
+                recentlyViewedItem.querySelector('.recently-viewed-price').textContent = `UGX ${formatUGX(item.price)}`;
                 
                 const addBtn = recentlyViewedItem.querySelector('.add-to-cart-btn');
                 
@@ -732,10 +733,10 @@
             const total = subtotalAfterDiscount + tax;
             
             // Update the display
-            document.getElementById('subtotal').textContent = `UGX ${subtotal.toFixed(2)}`;
-            document.getElementById('tax').textContent = `UGX ${tax.toFixed(2)}`;
+            document.getElementById('subtotal').textContent = `UGX ${formatUGX(subtotal)}`;
+            document.getElementById('tax').textContent = `UGX ${formatUGX(tax)}`;
             document.getElementById('tax-input').value = tax.toFixed(2);
-            document.getElementById('total').textContent = `UGX ${total.toFixed(2)}`;
+            document.getElementById('total').textContent = `UGX ${formatUGX(total)}`;
         }
         
         // Update order total when discount changes

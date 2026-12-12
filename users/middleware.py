@@ -37,6 +37,9 @@ class RoleBasedAccessMiddleware:
         if user.role == 'ADMIN':
             return True
 
+        if url_name == 'financial_overview':
+            return user.has_finance_access
+
         # Always allow access to common pages
         common_urls = ['dashboard', 'profile', 'change_password']
         if url_name in common_urls:

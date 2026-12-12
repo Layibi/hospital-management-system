@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load humanize %}
 
 {% block title %}Assign Room - Request #{{ admission_request.id }}{% endblock %}
 
@@ -118,7 +119,7 @@
                                                         <td>
                                                             <span class="badge bg-secondary">{{ bed.room.get_room_type_display }}</span>
                                                         </td>
-                                                        <td>₹{{ bed.room.daily_rate|floatformat:0 }}</td>
+                                                        <td>UGX {{ bed.room.daily_rate|floatformat:0|intcomma }}</td>
                                                         <td>{{ bed.room.bed_count }} bed{% if bed.room.bed_count > 1 %}s{% endif %}</td>
                                                         <td>
                                                             <small>{{ bed.room.amenities|truncatechars:50 }}</small>

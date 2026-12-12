@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load humanize %}
 
 {% block title %}Medicine Inventory{% endblock %}
 
@@ -154,7 +155,7 @@
                             <td class="{% if medicine.is_low_stock %}text-warning fw-bold{% endif %}">
                                 {{ medicine.stock_quantity }}
                             </td>
-                            <td>UGX {{ medicine.selling_price }}</td>
+                            <td>UGX {{ medicine.selling_price|floatformat:0|intcomma }}</td>
                             <td>
                                 {% if medicine.expiry_date %}
                                 <span class="{% if medicine.is_expired %}text-danger fw-bold{% endif %}">

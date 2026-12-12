@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Sales | Gifted Hands Clinic{% endblock %}
@@ -51,7 +52,7 @@
                                         {% endif %}
                                     </td>
                                     <td>{{ sale.items_count }}</td>
-                                    <td>UGX {{ sale.final_amount }}</td>
+                                    <td>UGX {{ sale.final_amount|floatformat:0|intcomma }}</td>
                                     <td>
                                         {% if sale.payment_method == 'CASH' %}
                                             <span class="badge bg-success">Cash</span>

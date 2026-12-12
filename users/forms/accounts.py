@@ -9,7 +9,7 @@ class UserRegistrationForm(UserCreationForm):
     
     class Meta:
         model = User
-        fields = ['username', 'first_name', 'last_name', 'email', 'role', 'phone_number', 
+        fields = ['username', 'first_name', 'last_name', 'email', 'role', 'can_view_finances', 'phone_number', 
                  'address', 'profile_picture', 'qualification', 'years_of_experience',
                  # Doctor fields
                  'specialization', 'doctor_license_number', 'is_available',
@@ -24,6 +24,7 @@ class UserRegistrationForm(UserCreationForm):
         # Add Bootstrap classes to all form fields
         for field_name, field in self.fields.items():
             field.widget.attrs['class'] = 'form-control'
+        self.fields['can_view_finances'].widget = forms.CheckboxInput(attrs={'class': 'form-check-input'})
             
         if 'specialization' in self.fields:
             self.fields['specialization'].widget = forms.Select(choices=User.SPECIALIZATION_CHOICES)
@@ -53,6 +54,7 @@ class UserUpdateForm(forms.ModelForm):
         model = User
         fields = ['username', 'first_name', 'last_name', 'email', 'phone_number', 
                  'address', 'profile_picture', 'qualification', 'years_of_experience',
+                 'can_view_finances',
                  # Doctor fields
                  'specialization', 'doctor_license_number', 'is_available',
                  # Nurse fields
@@ -150,7 +152,7 @@ class AdminUserUpdateForm(UserChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field_name, field in self.fields.items():
-            if field_name not in ['groups', 'user_permissions', 'is_active', 
+            if field_name not in ['groups', 'user_permissions', 'is_active', 'can_view_finances',
                                   'is_staff', 'is_superuser', 'is_available', 'assigned_floors']:
                 field.widget.attrs['class'] = 'form-control'
                 
@@ -165,6 +167,10 @@ class AdminUserUpdateForm(UserChangeForm):
         for field_name in ['is_active', 'is_staff', 'is_superuser']:
             if field_name in self.fields:
                 self.fields[field_name].widget.attrs['class'] = 'form-check-input'
+        if 'can_view_finances' in self.fields:
+            self.fields['can_view_finances'].widget = forms.CheckboxInput(
+                attrs={'class': 'form-check-input'}
+            )
             
         # Conditionally show specialization and qualification fields based on role
         doctor_fields = ['specialization', 'doctor_license_number', 'is_available']

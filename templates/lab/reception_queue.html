@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 
 {% block title %}Pending Lab Orders{% endblock %}
 
@@ -20,7 +21,7 @@
                         {% csrf_token %}<button class="btn btn-success" type="submit">Confirm Payment</button>
                     </form>
                 </div>
-                <ul class="mb-0 mt-2">{% for item in order.items.all %}<li>{{ item.test.name }} — UGX {{ item.price_at_order }}</li>{% endfor %}</ul>
+                <ul class="mb-0 mt-2">{% for item in order.items.all %}<li>{{ item.test.name }} — UGX {{ item.price_at_order|floatformat:0|intcomma }}</li>{% endfor %}</ul>
                 {% if order.notes %}<p class="mb-0 mt-2"><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}
             </div>
             {% empty %}<p class="text-muted mb-0">There are no unpaid lab orders.</p>{% endfor %}
@@ -40,7 +41,7 @@
                 </div>
                 <div class="mb-3"><label class="form-label" for="tests">Tests</label>
                     <select class="form-select" name="test_ids" id="tests" multiple required size="6">
-                        {% for test in catalog %}<option value="{{ test.id }}">{{ test.name }} — UGX {{ test.price }}</option>{% endfor %}
+                        {% for test in catalog %}<option value="{{ test.id }}">{{ test.name }} — UGX {{ test.price|floatformat:0|intcomma }}</option>{% endfor %}
                     </select>
                     <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>
                 </div>

@@ -14,6 +14,7 @@ urlpatterns = [
     
     # Dashboard redirector
     path('dashboard/', views.dashboard, name='dashboard'),
+    path('financial-overview/', views.financial_overview, name='financial_overview'),
     
     # User profile management
     path('profile/', views.profile, name='profile'),

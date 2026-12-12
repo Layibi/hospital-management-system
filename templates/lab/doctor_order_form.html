@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Request Lab Tests{% endblock %}
@@ -68,7 +69,7 @@
                     <input class="form-check-input" type="checkbox" name="test_ids" value="{{ test.id }}">
                     <span class="form-check-label">
                         <strong>{{ test.name }}</strong> · {{ test.get_category_display }} · {{ test.get_sample_type_display }}
-                        <span class="text-muted">· UGX {{ test.price }}</span>
+                        <span class="text-muted">· UGX {{ test.price|floatformat:0|intcomma }}</span>
                         {% if test.reference_range %}<small class="d-block text-muted">Reference: {{ test.reference_range }}{% if test.unit %} {{ test.unit }}{% endif %}</small>{% endif %}
                     </span>
                 </label>

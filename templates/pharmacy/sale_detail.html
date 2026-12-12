@@ -1,5 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load humanize %}
 
 {% block title %}Sale Details | Gifted Hands Clinic{% endblock %}
 
@@ -177,17 +178,17 @@
                                             {{ item.medicine.strength }} | {{ item.medicine.form }}
                                         </small>
                                     </td>
-                                    <td>UGX {{ item.unit_price }}</td>
+                                    <td>UGX {{ item.unit_price|floatformat:0|intcomma }}</td>
                                     <td>{{ item.quantity }}</td>
                                     <td>{{ item.discount }}%</td>
-                                    <td>UGX {{ item.subtotal }}</td>
+                                    <td>UGX {{ item.subtotal|floatformat:0|intcomma }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <th colspan="5" class="text-end">Subtotal:</th>
-                                    <td>UGX {{ sale.total_amount }}</td>
+                                    <td>UGX {{ sale.total_amount|floatformat:0|intcomma }}</td>
                                 </tr>
                                 <tr>
                                     <th colspan="5" class="text-end">Discount:</th>
@@ -199,7 +200,7 @@
                                 </tr>
                                 <tr>
                                     <th colspan="5" class="text-end">Final Amount:</th>
-                                    <td class="fw-bold">UGX {{ sale.final_amount }}</td>
+                                    <td class="fw-bold">UGX {{ sale.final_amount|floatformat:0|intcomma }}</td>
                                 </tr>
                             </tfoot>
                         </table>

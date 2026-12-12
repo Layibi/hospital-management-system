@@ -1,97 +1,159 @@
 {% extends 'base.html' %}
-{% block title %}Admin Dashboard{% endblock %}
-{% block page_title %}Hospital Analytics{% endblock %}
+{% load humanize %}
+
+{% block title %}Hospital Overview{% endblock %}
 
 {% block content %}
-<div class="container-fluid py-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-      <h4 class="mb-0"><i class="fas fa-chart-line text-primary me-2"></i>Hospital Analytics</h4>
-      <small class="text-muted">Welcome, {{ user.get_full_name }} - live hospital overview</small>
-    </div>
-    <a href="{% url 'create_user' %}" class="btn btn-primary btn-sm">Add User</a>
-  </div>
-  <div class="row g-3 mb-2">
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-primary"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Patients</div><div class="h3 mb-0">{{ patients_total }}</div>
-      <small class="text-success">+{{ patients_new_30d }} in 30 days</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-info"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Active Admissions</div><div class="h3 mb-0">{{ admissions.active }}</div>
-      <small class="text-muted">{{ admissions.requests_pending }} pending request(s)</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-success"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Appointments Today</div><div class="h3 mb-0">{{ appointments.today }}</div>
-      <small class="text-muted">{{ appointments.upcoming }} upcoming</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-warning"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Bed Occupancy</div><div class="h3 mb-0">{{ admissions.occupancy_rate }}%</div>
-      <small class="text-muted">{{ admissions.beds_occupied }}/{{ admissions.beds_total }} beds</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-success"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Pharmacy Revenue</div><div class="h3 mb-0">Rs {{ pharmacy.revenue_total|floatformat:0 }}</div>
-      <small class="text-muted">Rs {{ pharmacy.revenue_30d|floatformat:0 }}/30d - {{ pharmacy.sales_count }} sales</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-info"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Drug Requests</div><div class="h3 mb-0">{{ pharmacy.drug_requests_pending }}</div>
-      <small class="text-muted">pending - {{ pharmacy.drug_requests_dispensed }} dispensed</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-danger"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Low Stock</div><div class="h3 mb-0">{{ pharmacy.low_stock }}</div>
-      <small class="text-muted">{{ pharmacy.expired }} expired - {{ pharmacy.inventory_low_stock }} equip.</small></div></div></div>
-    <div class="col-6 col-md-3"><div class="card shadow-sm h-100 border-start border-4 border-secondary"><div class="card-body py-3">
-      <div class="text-muted small text-uppercase">Pending Inquiries</div><div class="h3 mb-0">{{ front_desk.appointment_inquiries_pending|add:front_desk.contact_inquiries_pending }}</div>
-      <small class="text-muted">{{ front_desk.leave_requests_pending }} leave request(s)</small></div></div></div>
-  </div>
-  <div class="row g-3">
-    <div class="col-lg-6"><div class="card shadow-sm h-100">
-      <div class="card-header bg-light"><strong>Bed Occupancy by Floor</strong></div>
-      <div class="card-body">
-        {% for f in admissions.by_floor %}
-        <div class="mb-2">
-          <div class="d-flex justify-content-between small"><span>Floor {{ f.floor }} - {{ f.department }}</span><span>{{ f.occupied }}/{{ f.total }} ({{ f.rate }}%)</span></div>
-          <div class="progress" style="height: 14px;"><div class="progress-bar {% if f.rate >= 90 %}bg-danger{% elif f.rate >= 60 %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ f.rate }}%;"></div></div>
+<main class="container-fluid py-3 admin-dashboard">
+    <header class="dashboard-heading">
+        <div>
+            <p class="eyebrow mb-1">Gifted Hands Clinic</p>
+            <h1 class="h2 mb-1">Hospital overview</h1>
+            <p class="text-muted mb-0">Key clinical and operational activity at a glance.</p>
         </div>
-        {% endfor %}
-      </div></div></div>
-    <div class="col-lg-6">
-      <div class="card shadow-sm mb-3">
-        <div class="card-header bg-light"><strong>Appointments by Status</strong> <span class="text-muted small">({{ appointments.total }} total)</span></div>
+        <a href="{% url 'create_user' %}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-1" aria-hidden="true"></i> Add user
+        </a>
+    </header>
+
+    <section class="row g-3 dashboard-kpis" aria-label="Hospital summary">
+        <div class="col-6 col-xl-3">
+            <article class="card dashboard-kpi h-100">
+                <div class="card-body">
+                    <span class="dashboard-kpi-label">Patients</span>
+                    <strong class="dashboard-kpi-value">{{ patients_total|intcomma }}</strong>
+                    <small class="dashboard-kpi-secondary">+{{ patients_new_30d|intcomma }} registered in 30 days</small>
+                </div>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="card dashboard-kpi h-100">
+                <div class="card-body">
+                    <span class="dashboard-kpi-label">Appointments today</span>
+                    <strong class="dashboard-kpi-value">{{ appointments.today|intcomma }}</strong>
+                    <small class="dashboard-kpi-secondary">{{ appointments.upcoming|intcomma }} scheduled or confirmed upcoming</small>
+                </div>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="card dashboard-kpi h-100">
+                <div class="card-body">
+                    <span class="dashboard-kpi-label">Active admissions</span>
+                    <strong class="dashboard-kpi-value">{{ admissions.active|intcomma }}</strong>
+                    <small class="dashboard-kpi-secondary">{{ admissions.requests_pending|intcomma }} admission requests pending</small>
+                </div>
+            </article>
+        </div>
+        <div class="col-6 col-xl-3">
+            <article class="card dashboard-kpi h-100">
+                <div class="card-body">
+                    <span class="dashboard-kpi-label">Bed occupancy</span>
+                    <strong class="dashboard-kpi-value">{{ admissions.occupancy_rate }}%</strong>
+                    <small class="dashboard-kpi-secondary">{{ admissions.beds_occupied|intcomma }} occupied · {{ admissions.beds_available|intcomma }} available</small>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    {% if user.has_finance_access %}
+        {% include "users/_financial_sections.html" with finance=finance %}
+    {% endif %}
+
+    <section class="row g-3 mt-1" aria-label="Recent hospital activity">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h2 class="h6 mb-0">Recent admissions</h2>
+                    <a href="{% url 'admission_list' %}" class="btn btn-sm btn-outline-primary">View admissions</a>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for admission in recent_admissions %}
+                    <div class="list-group-item d-flex justify-content-between align-items-start gap-3">
+                        <div class="min-w-0">
+                            <strong class="d-block text-truncate">{{ admission.patient.full_name }}</strong>
+                            <small class="text-muted">Room {{ admission.bed.room.room_number }}</small>
+                        </div>
+                        <time class="small text-muted text-nowrap" datetime="{{ admission.admission_date|date:'c' }}">{{ admission.admission_date|date:"M d, Y" }}</time>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center p-4 mb-0">No admissions have been recorded.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center gap-2">
+                    <h2 class="h6 mb-0">Pharmacy and stock</h2>
+                    <a href="{% url 'medicine_list' %}" class="btn btn-sm btn-outline-primary">Open pharmacy</a>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-6"><span class="text-muted small d-block">Active medicines</span><strong>{{ pharmacy.medicines_total|intcomma }}</strong></div>
+                        <div class="col-6"><span class="text-muted small d-block">Low stock</span><strong>{{ pharmacy.low_stock|intcomma }}</strong></div>
+                        <div class="col-6"><span class="text-muted small d-block">Expired</span><strong>{{ pharmacy.expired|intcomma }}</strong></div>
+                        <div class="col-6"><span class="text-muted small d-block">Pending drug requests</span><strong>{{ pharmacy.drug_requests_pending|intcomma }}</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <details class="card dashboard-disclosure mt-3">
+        <summary class="card-header">More operational detail</summary>
         <div class="card-body">
-          {% for s in appointments.by_status %}
-          <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ s.status }}</span><span>{{ s.count }}</span></div>
-            <div class="progress" style="height: 12px;"><div class="progress-bar bg-success" role="progressbar" style="width: {% widthratio s.count appointments.total 100 %}%;"></div></div></div>
-          {% endfor %}
+            <div class="row g-4">
+                <section class="col-lg-4">
+                    <h2 class="h6">Beds by floor</h2>
+                    {% for floor in admissions.by_floor %}
+                        {% if floor.total %}
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between gap-2 small mb-1">
+                                <span>Floor {{ floor.floor }} · {{ floor.department }}</span>
+                                <span>{{ floor.occupied }}/{{ floor.total }} · {{ floor.rate }}%</span>
+                            </div>
+                            <div class="progress" role="progressbar" aria-label="Floor {{ floor.floor }} occupancy" aria-valuenow="{{ floor.rate }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar {% if floor.rate >= 90 %}bg-danger{% elif floor.rate >= 60 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ floor.rate }}%"></div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <p class="text-muted">No bed records available.</p>
+                    {% endfor %}
+                </section>
+                <section class="col-lg-4">
+                    <h2 class="h6">Appointments by status</h2>
+                    {% for status in appointments.by_status %}
+                    <div class="d-flex justify-content-between gap-2 py-2 border-bottom">
+                        <span>{{ status.status }}</span><strong>{{ status.count|intcomma }}</strong>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No appointment activity recorded.</p>
+                    {% endfor %}
+                </section>
+                <section class="col-lg-4">
+                    <h2 class="h6">Staff by role <span class="text-muted fw-normal">({{ total_staff|intcomma }} total)</span></h2>
+                    {% for role in staff_by_role %}
+                    <div class="d-flex justify-content-between gap-2 py-2 border-bottom">
+                        <span>{{ role.role }}</span><strong>{{ role.count|intcomma }}</strong>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No staff accounts recorded.</p>
+                    {% endfor %}
+                    <div class="d-flex justify-content-between gap-2 pt-3">
+                        <span>Pending inquiries and leave requests</span>
+                        <strong>{{ front_desk.appointment_inquiries_pending|add:front_desk.contact_inquiries_pending|add:front_desk.leave_requests_pending|intcomma }}</strong>
+                    </div>
+                </section>
+            </div>
         </div>
-      </div>
-      <div class="card shadow-sm">
-        <div class="card-header bg-light"><strong>Staff by Role</strong> <span class="text-muted small">({{ total_staff }} total)</span></div>
-        <div class="card-body">
-          {% for r in staff_by_role %}
-          <div class="mb-2"><div class="d-flex justify-content-between small"><span>{{ r.role }}</span><span>{{ r.count }}</span></div>
-            <div class="progress" style="height: 12px;"><div class="progress-bar bg-primary" role="progressbar" style="width: {% widthratio r.count total_staff 100 %}%;"></div></div></div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="row g-3 mt-1">
-    <div class="col-lg-6"><div class="card shadow-sm h-100">
-      <div class="card-header bg-light"><strong>Recent Admissions</strong></div>
-      <ul class="list-group list-group-flush">
-        {% for a in recent_admissions %}
-        <li class="list-group-item d-flex justify-content-between"><span>{{ a.patient.full_name }} - {{ a.bed.room.room_number }}</span><small class="text-muted">{{ a.admission_date|date:"M d, H:i" }}</small></li>
-        {% empty %}<li class="list-group-item text-muted text-center">No admissions yet.</li>{% endfor %}
-      </ul></div></div>
-    <div class="col-lg-6"><div class="card shadow-sm h-100">
-      <div class="card-header bg-light"><strong>Recent Pharmacy Sales</strong></div>
-      <ul class="list-group list-group-flush">
-        {% for s in recent_sales %}
-        <li class="list-group-item d-flex justify-content-between"><span>{{ s.invoice_number|default:"(draft)" }}{% if s.patient %} - {{ s.patient.full_name }}{% endif %}</span><small class="text-muted">Rs {{ s.total|floatformat:0 }} - {{ s.sale_date|date:"M d, H:i" }}</small></li>
-        {% empty %}<li class="list-group-item text-muted text-center">No sales yet.</li>{% endfor %}
-      </ul></div></div>
-  </div>
-  <div class="row g-2 mt-3">
-    <div class="col"><a href="{% url 'user_list' %}" class="btn btn-outline-primary w-100">Users</a></div>
-    <div class="col"><a href="{% url 'appointment_list' %}" class="btn btn-outline-success w-100">Appointments</a></div>
-    <div class="col"><a href="{% url 'patient_list' %}" class="btn btn-outline-info w-100">Patients</a></div>
-    <div class="col"><a href="{% url 'admission_list' %}" class="btn btn-outline-secondary w-100">Admissions</a></div>
-    <div class="col"><a href="{% url 'medicine_list' %}" class="btn btn-outline-warning w-100">Pharmacy</a></div>
-    <div class="col"><a href="{% url 'admin_leave_requests' %}" class="btn btn-outline-danger w-100">Leave</a></div>
-  </div>
-</div>
+    </details>
+
+    <nav class="dashboard-shortcuts mt-3" aria-label="Administration shortcuts">
+        <a href="{% url 'user_list' %}" class="btn btn-outline-primary">User management</a>
+        <a href="{% url 'appointment_list' %}" class="btn btn-outline-primary">Appointments</a>
+        <a href="{% url 'patient_list' %}" class="btn btn-outline-primary">Patients</a>
+        <a href="{% url 'admin_leave_requests' %}" class="btn btn-outline-primary">Leave requests</a>
+    </nav>
+</main>
 {% endblock %}

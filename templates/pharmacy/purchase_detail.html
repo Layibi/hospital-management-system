@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load humanize %}
 {% load static %}
 
 {% block title %}Purchase Details | Gifted Hands Clinic{% endblock %}
@@ -94,23 +95,23 @@
                                     <td>{{ item.batch_number|default:"-" }}</td>
                                     <td>{{ item.expiry_date|date:"M d, Y" }}</td>
                                     <td>{{ item.quantity }}</td>
-                                    <td>UGX {{ item.unit_price }}</td>
-                                    <td>UGX {{ item.subtotal }}</td>
+                                    <td>UGX {{ item.unit_price|floatformat:0|intcomma }}</td>
+                                    <td>UGX {{ item.subtotal|floatformat:0|intcomma }}</td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Total Amount:</strong></td>
-                                    <td>UGX {{ purchase.total_amount }}</td>
+                                    <td>UGX {{ purchase.total_amount|floatformat:0|intcomma }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Discount:</strong></td>
-                                    <td>UGX {{ purchase.discount|default:"0.00" }}</td>
+                                    <td>UGX {{ purchase.discount|default:"0"|floatformat:0|intcomma }}</td>
                                 </tr>
                                 <tr>
                                     <td colspan="6" class="text-end"><strong>Final Amount:</strong></td>
-                                    <td>UGX {{ purchase.final_amount }}</td>
+                                    <td>UGX {{ purchase.final_amount|floatformat:0|intcomma }}</td>
                                 </tr>
                             </tfoot>
                         </table>
