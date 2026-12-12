@@ -86,9 +86,15 @@
                                     <td>{{ leave.created_at|date:"M d, Y" }}</td>
                                     <td>
                                         {% if leave.status == 'PENDING' %}
-                                            <a href="{% url 'cancel_leave_request' leave.id %}" class="btn btn-sm btn-outline-danger">
+                                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+                                                    data-cancel-url="{% url 'cancel_leave_request' leave.id %}"
+                                                    data-cancel-title="Cancel leave request?"
+                                                    data-cancel-prompt="This pending leave request will be cancelled."
+                                                    data-cancel-details="Dates: {{ leave.start_date|date:'M d, Y' }}{% if leave.start_date != leave.end_date %} – {{ leave.end_date|date:'M d, Y' }}{% endif %} · Time: {{ leave.start_time|time:'g:i A' }}–{{ leave.end_time|time:'g:i A' }} · Reason: {{ leave.reason }}"
+                                                    data-cancel-approved="false">
                                                 <i class="fas fa-times"></i> Cancel
-                                            </a>
+                                            </button>
                                         {% else %}
                                             {% if leave.admin_notes %}
                                                 <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#notesModal{{ leave.id }}">
@@ -143,7 +149,13 @@
                         </div>
                         {% if leave.status == 'PENDING' %}
                         <div class="record-actions">
-                                <a href="{% url 'cancel_leave_request' leave.id %}" class="btn btn-sm btn-outline-danger">Cancel request</a>
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+                                        data-cancel-url="{% url 'cancel_leave_request' leave.id %}"
+                                        data-cancel-title="Cancel leave request?"
+                                        data-cancel-prompt="This pending leave request will be cancelled."
+                                        data-cancel-details="Dates: {{ leave.start_date|date:'M d, Y' }}{% if leave.start_date != leave.end_date %} – {{ leave.end_date|date:'M d, Y' }}{% endif %} · Time: {{ leave.start_time|time:'g:i A' }}–{{ leave.end_time|time:'g:i A' }} · Reason: {{ leave.reason }}"
+                                        data-cancel-approved="false">Cancel request</button>
                         </div>
                         {% endif %}
                         <details>
@@ -173,4 +185,5 @@
         </div>
     </div>
 </div>
+{% include "includes/cancel_confirmation_modal.html" %}
 {% endblock %} 

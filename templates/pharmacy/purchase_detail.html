@@ -15,9 +15,15 @@
             <a href="{% url 'receive_purchase' purchase.id %}" class="btn btn-success">
                 <i class="fas fa-check"></i> Receive Purchase
             </a>
-            <a href="{% url 'cancel_purchase' purchase.id %}" class="btn btn-danger">
+            <button type="button" class="btn btn-danger"
+                    data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+                    data-cancel-url="{% url 'cancel_purchase' purchase.id %}"
+                    data-cancel-title="Cancel purchase order?"
+                    data-cancel-prompt="This pending purchase order will be cancelled."
+                    data-cancel-details="Supplier: {{ purchase.supplier.name }} · Invoice: {{ purchase.invoice_number|default:'—' }} · Date: {{ purchase.purchase_date|date:'M d, Y' }} · Items: {% for item in purchase_items %}{% if item.medicine %}{{ item.medicine.name }}{% else %}{{ item.inventory_item.name }}{% endif %} × {{ item.quantity }}; {% endfor %}Total: UGX {{ purchase.total_amount|floatformat:0|intcomma }}"
+                    data-cancel-approved="false">
                 <i class="fas fa-times"></i> Cancel Purchase
-            </a>
+            </button>
             {% endif %}
         </div>
         <div class="col-md-12">
@@ -121,4 +127,5 @@
         </div>
     </div>
 </div>
+{% include "includes/cancel_confirmation_modal.html" %}
 {% endblock %}

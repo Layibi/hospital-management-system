@@ -1,12 +1,15 @@
 import json
+import re
 from datetime import date
 
 from django.core.management import call_command
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from patient.models import Patient
-from pharmacy.models import Category, Manufacturer, MedicineItem, PrescriptionLine, Supplier
+from pharmacy.models import (
+    Category, Manufacturer, MedicineItem, PrescriptionLine, Purchase, Supplier,
+)
 from users.models import User
 
 
@@ -135,3 +138,58 @@ class ClinicalPrescriptionLineTests(TestCase):
         self.assertEqual(response.context['selected_patient'], self.patient)
         self.assertEqual(response.context['selected_medicine'], self.medicine)
         self.assertContains(response, f'medicine.id === {self.medicine.pk}')
+
+
+class PurchaseCancellationTests(TestCase):
+    def setUp(self):
+        self.pharmacist = User.objects.create_user(
+            username='purchase-pharmacist',
+            password='test-password',
+            role=User.PHARMACIST,
+        )
+        supplier = Supplier.objects.create(
+            name='Clinic Supplier',
+            phone='0700000002',
+            address='Kampala',
+        )
+        self.purchase = Purchase.objects.create(
+            supplier=supplier,
+            purchase_date=date(2026, 12, 12),
+            created_by=self.pharmacist,
+        )
+        self.cancel_url = reverse('cancel_purchase', args=[self.purchase.pk])
+
+    def test_confirmation_page_does_not_cancel_and_post_requires_csrf(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.pharmacist)
+
+        response = client.get(self.cancel_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'cancelConfirmationModal')
+        self.purchase.refresh_from_db()
+        self.assertEqual(self.purchase.status, Purchase.PENDING)
+
+        body = response.content.decode()
+        csrf_token = re.search(
+            r'name="csrfmiddlewaretoken" value="([^"]+)"',
+            body,
+        ).group(1)
+        denied = client.post(self.cancel_url)
+        self.assertEqual(denied.status_code, 403)
+
+        response = client.post(self.cancel_url, {'csrfmiddlewaretoken': csrf_token})
+        self.assertEqual(response.status_code, 302)
+        self.purchase.refresh_from_db()
+        self.assertEqual(self.purchase.status, Purchase.CANCELLED)
+
+    def test_received_purchase_cannot_be_cancelled(self):
+        self.purchase.status = Purchase.RECEIVED
+        self.purchase.save()
+        self.client.force_login(self.pharmacist)
+
+        response = self.client.post(self.cancel_url)
+
+        self.assertEqual(response.status_code, 302)
+        self.purchase.refresh_from_db()
+        self.assertEqual(self.purchase.status, Purchase.RECEIVED)

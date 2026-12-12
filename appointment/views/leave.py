@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -93,15 +94,24 @@ def cancel_leave_request(request, pk):
     """View for doctors to cancel their pending leave requests"""
     leave_request = get_object_or_404(DoctorLeaveRequest, pk=pk, doctor=request.user)
     
-    # Only pending requests can be cancelled
+    if request.method == 'POST':
+        with transaction.atomic():
+            leave_request = get_object_or_404(
+                DoctorLeaveRequest.objects.select_for_update(),
+                pk=pk,
+                doctor=request.user,
+            )
+            if leave_request.status != DoctorLeaveRequest.PENDING:
+                messages.error(request, 'Only pending leave requests can be cancelled.')
+                return redirect('doctor_leave_history')
+
+            leave_request.status = DoctorLeaveRequest.CANCELLED
+            leave_request.save(update_fields=['status', 'updated_at'])
+        messages.success(request, 'Leave request cancelled successfully.')
+        return redirect('doctor_leave_history')
+
     if leave_request.status != DoctorLeaveRequest.PENDING:
         messages.error(request, 'Only pending leave requests can be cancelled.')
-        return redirect('doctor_leave_history')
-    
-    if request.method == 'POST':
-        leave_request.status = DoctorLeaveRequest.CANCELLED
-        leave_request.save()
-        messages.success(request, 'Leave request cancelled successfully.')
         return redirect('doctor_leave_history')
     
     return render(request, 'appointment/cancel_leave_request.html', {'leave_request': leave_request})

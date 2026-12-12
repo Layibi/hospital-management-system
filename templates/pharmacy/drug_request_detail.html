@@ -70,14 +70,18 @@
       {% endif %}
 
       {% if user.role == 'NURSE' and dr.is_pending %}
-      <form method="post" action="{% url 'drug_request_cancel' dr.id %}" onsubmit="return confirm('Cancel this request?');">
-        {% csrf_token %}
-        <button type="submit" class="btn btn-outline-danger">Cancel Request</button>
-      </form>
+      <button type="button" class="btn btn-outline-danger"
+              data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+              data-cancel-url="{% url 'drug_request_cancel' dr.id %}"
+              data-cancel-title="Cancel drug request?"
+              data-cancel-prompt="This pending request will be cancelled."
+              data-cancel-details="Medicine: {{ dr.medicine.name }} · Quantity: {{ dr.quantity }} · Patient: {{ dr.patient.full_name }} · Requested: {{ dr.created_at|date:'M d, Y H:i' }}"
+              data-cancel-approved="false">Cancel Request</button>
       {% endif %}
 
       <a href="{% if user.role == 'NURSE' %}{% url 'nurse_drug_request_list' %}{% else %}{% url 'drug_request_queue' %}{% endif %}" class="btn btn-link">&larr; Back to list</a>
     </div>
   </div>
 </div>
+{% include "includes/cancel_confirmation_modal.html" %}
 {% endblock %}

@@ -1,0 +1,31 @@
+{% load static %}
+<div class="modal fade cancel-confirmation-modal" id="cancelConfirmationModal" tabindex="-1"
+     aria-labelledby="cancelConfirmationTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <form method="post" id="cancelConfirmationForm">
+                {% csrf_token %}
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="cancelConfirmationTitle">Confirm cancellation</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning d-none" id="cancelApprovedWarning" role="alert">
+                        This item is already approved. Cancelling it may affect the patient or clinical team.
+                    </div>
+                    <p id="cancelConfirmationPrompt" class="mb-2">Are you sure you want to cancel this item?</p>
+                    <div class="cancel-confirmation-details" id="cancelConfirmationDetails"></div>
+                    <div class="mt-3 d-none" id="cancelReasonGroup">
+                        <label for="cancelConfirmationReason" class="form-label">Reason for cancellation</label>
+                        <textarea class="form-control" id="cancelConfirmationReason" name="reason" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" id="cancelKeepButton" data-bs-dismiss="modal">Keep item</button>
+                    <button type="submit" class="btn btn-danger">Confirm cancellation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="{% static 'js/cancel-confirmation.js' %}?v=1"></script>

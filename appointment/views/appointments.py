@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -560,19 +561,33 @@ def cancel_appointment(request, pk):
     appointment = get_object_or_404(Appointment, pk=pk)
     
     if request.method == 'POST':
-        reason = request.POST.get('reason', '')
-        
-        # Add cancellation note
-        if reason:
-            if appointment.notes:
-                appointment.notes += f"\n[{timezone.now().strftime('%Y-%m-%d %H:%M')} - CANCELLED] {reason}"
-            else:
-                appointment.notes = f"[{timezone.now().strftime('%Y-%m-%d %H:%M')} - CANCELLED] {reason}"
-        
-        appointment.status = Appointment.CANCELLED
-        appointment.save()
-        
+        with transaction.atomic():
+            appointment = get_object_or_404(
+                Appointment.objects.select_for_update(),
+                pk=pk,
+            )
+            if appointment.status not in [Appointment.SCHEDULED, Appointment.CONFIRMED]:
+                messages.error(request, 'Only scheduled or confirmed appointments can be cancelled.')
+                return redirect('appointment_detail', pk=appointment.id)
+
+            reason = request.POST.get('reason', '').strip()
+            if reason:
+                cancellation_note = (
+                    f"[{timezone.now().strftime('%Y-%m-%d %H:%M')} - CANCELLED] {reason}"
+                )
+                appointment.notes = (
+                    f"{appointment.notes}\n{cancellation_note}"
+                    if appointment.notes else cancellation_note
+                )
+
+            appointment.status = Appointment.CANCELLED
+            appointment.save(update_fields=['status', 'notes', 'updated_at'])
+
         messages.success(request, 'Appointment cancelled successfully')
         return redirect('appointment_list')
-    
+
+    if appointment.status not in [Appointment.SCHEDULED, Appointment.CONFIRMED]:
+        messages.error(request, 'Only scheduled or confirmed appointments can be cancelled.')
+        return redirect('appointment_detail', pk=appointment.id)
+
     return render(request, 'appointment/cancel_appointment.html', {'appointment': appointment})

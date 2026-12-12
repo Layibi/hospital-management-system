@@ -711,6 +711,26 @@ footer {
 
 .finance-chart-period label {
     color: #64748b;
+}
+
+.cancel-confirmation-modal .modal-dialog {
+    margin-left: auto;
+    margin-right: auto;
+    max-width: 34rem;
+    width: calc(100% - 1rem);
+}
+
+.cancel-confirmation-modal .modal-content {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.cancel-confirmation-details {
+    color: #475569;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: normal;
     font-size: 0.875rem;
     font-weight: 600;
 }
@@ -779,5 +799,18 @@ footer {
 
     .finance-chart-wrap {
         height: 280px;
+    }
+
+    .cancel-confirmation-modal .modal-dialog {
+        margin: 0.5rem auto;
+        width: calc(100% - 1rem);
+    }
+
+    .cancel-confirmation-modal .modal-footer {
+        flex-wrap: wrap;
+    }
+
+    .cancel-confirmation-modal .modal-footer > button {
+        flex: 1 1 100%;
     }
 }

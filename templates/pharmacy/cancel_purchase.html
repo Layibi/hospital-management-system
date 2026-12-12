@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Cancel purchase order{% endblock %}
+
+{% block content %}
+<main class="container py-4">
+    <h1 class="h4">Purchase order cancellation</h1>
+    <p class="text-muted">Review the order before confirming cancellation.</p>
+    <a href="{% url 'purchase_detail' purchase.id %}" class="btn btn-outline-secondary">Back to purchase</a>
+
+    <button type="button" class="d-none" id="cancelPurchaseLaunch"
+            data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+            data-cancel-url="{% url 'cancel_purchase' purchase.id %}"
+            data-cancel-title="Cancel purchase order?"
+            data-cancel-prompt="This pending purchase order will be cancelled."
+            data-cancel-details="Supplier: {{ purchase.supplier.name }} · Invoice: {{ purchase.invoice_number|default:'—' }} · Date: {{ purchase.purchase_date|date:'M d, Y' }} · Total: UGX {{ purchase.total_amount|floatformat:0|intcomma }}{% for item in items %} · {{ item.medicine.name|default:item.inventory_item.name }} × {{ item.quantity }}{% endfor %}"
+            data-cancel-approved="false">
+    </button>
+    {% include "includes/cancel_confirmation_modal.html" %}
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var modal = document.getElementById('cancelConfirmationModal');
+        var trigger = document.getElementById('cancelPurchaseLaunch');
+        bootstrap.Modal.getOrCreateInstance(modal).show(trigger);
+    });
+</script>
+{% endblock %}

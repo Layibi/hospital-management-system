@@ -2,6 +2,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.db import transaction
 from django.core.paginator import Paginator
 from django.db.models import Q, Sum, F, Count
 from pharmacy.models import (
@@ -22,7 +23,10 @@ def purchase_list(request):
     """View for listing purchase orders"""
     status_filter = request.GET.get('status', '')
     
-    purchases = Purchase.objects.all()
+    purchases = Purchase.objects.select_related('supplier').prefetch_related(
+        'items__medicine',
+        'items__inventory_item',
+    )
     
     # Apply status filter
     if status_filter:
@@ -112,11 +116,12 @@ def add_purchase(request):
 def purchase_detail(request, pk):
     """View for purchase order details"""
     purchase = get_object_or_404(Purchase, pk=pk)
-    items = purchase.items.all()
+    items = purchase.items.select_related('medicine', 'inventory_item')
     
     context = {
         'purchase': purchase,
         'items': items,
+        'purchase_items': items,
         'active_tab': 'purchases'
     }
     
@@ -178,18 +183,30 @@ def cancel_purchase(request, pk):
     purchase = get_object_or_404(Purchase, pk=pk)
     
     if request.method == 'POST':
-        if purchase.status == Purchase.RECEIVED:
-            messages.error(request, 'Cannot cancel a received purchase order.')
-            return redirect('purchase_detail', pk=purchase.id)
+        with transaction.atomic():
+            purchase = get_object_or_404(
+                Purchase.objects.select_for_update(),
+                pk=pk,
+            )
+            if purchase.status == Purchase.RECEIVED:
+                messages.error(request, 'Received purchase orders cannot be cancelled.')
+                return redirect('purchase_detail', pk=purchase.id)
+            if purchase.status != Purchase.PENDING:
+                messages.error(request, 'This purchase order is no longer pending.')
+                return redirect('purchase_detail', pk=purchase.id)
         
-        purchase.status = Purchase.CANCELLED
-        purchase.save()
-        
+            purchase.status = Purchase.CANCELLED
+            purchase.save(update_fields=['status', 'updated_at'])
         messages.success(request, 'Purchase order cancelled successfully.')
         return redirect('purchase_detail', pk=purchase.id)
     
+    if purchase.status != Purchase.PENDING:
+        messages.error(request, 'Only pending purchase orders can be cancelled.')
+        return redirect('purchase_detail', pk=purchase.id)
+
     context = {
         'purchase': purchase,
+        'items': purchase.items.select_related('medicine', 'inventory_item'),
         'active_tab': 'purchases'
     }
     

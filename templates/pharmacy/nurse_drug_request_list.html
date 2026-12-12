@@ -47,10 +47,13 @@
             <td class="text-end">
               <a href="{% url 'drug_request_detail' r.id %}" class="btn btn-sm btn-outline-primary">View</a>
               {% if r.is_pending %}
-              <form method="post" action="{% url 'drug_request_cancel' r.id %}" class="d-inline" onsubmit="return confirm('Cancel this request?');">
-                {% csrf_token %}
-                <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
-              </form>
+              <button type="button" class="btn btn-sm btn-outline-danger"
+                      data-bs-toggle="modal" data-bs-target="#cancelConfirmationModal"
+                      data-cancel-url="{% url 'drug_request_cancel' r.id %}"
+                      data-cancel-title="Cancel drug request?"
+                      data-cancel-prompt="This pending request will be cancelled."
+                      data-cancel-details="Medicine: {{ r.medicine.name }} · Quantity: {{ r.quantity }} · Patient: {{ r.patient.full_name }} · Requested: {{ r.created_at|date:'M d, Y H:i' }}"
+                      data-cancel-approved="false">Cancel</button>
               {% endif %}
             </td>
           </tr>
@@ -62,4 +65,5 @@
     </div>
   </div>
 </div>
+{% include "includes/cancel_confirmation_modal.html" %}
 {% endblock %}

@@ -76,8 +76,10 @@ def dispense_drug_request(drug_request, pharmacist):
 
 def cancel_drug_request(drug_request):
     """Nurse cancels their own PENDING request."""
-    if drug_request.status != DrugRequest.PENDING:
-        raise ValueError("Only pending requests can be cancelled.")
-    drug_request.status = DrugRequest.CANCELLED
-    drug_request.save(update_fields=['status'])
+    with transaction.atomic():
+        drug_request = DrugRequest.objects.select_for_update().get(pk=drug_request.pk)
+        if drug_request.status != DrugRequest.PENDING:
+            raise ValueError("Only pending requests can be cancelled.")
+        drug_request.status = DrugRequest.CANCELLED
+        drug_request.save(update_fields=['status'])
     return drug_request
