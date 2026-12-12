@@ -70,13 +70,13 @@
             <h6 class="m-0 font-weight-bold text-primary">Search & Filter</h6>
         </div>
         <div class="card-body">
-            <form method="get" class="row g-3">
+            <form method="get" class="row g-3" data-live-filter>
                 <div class="col-md-6">
                     <label for="search" class="form-label">Search</label>
                     <div class="input-group">
                         <input type="text" class="form-control" id="search" name="search"
                                placeholder="Search by name or generic name..." value="{{ search_query }}"
-                               autocomplete="off">
+                               autocomplete="off" data-live-search-disabled>
                         <button class="btn btn-outline-primary" type="submit">
                             <i class="bi bi-search"></i>
                         </button>
@@ -303,7 +303,7 @@
             currentFocus = -1;
             
             // Hide suggestions if query is empty
-            if (query.length < 2) {
+            if (query.length < 1) {
                 suggestionsContainer.style.display = 'none';
                 return;
             }
@@ -360,7 +360,7 @@
                     .catch(error => {
                         console.error('Error fetching search suggestions:', error);
                     });
-            }, 300); // 300ms delay
+            }, 220);
         });
         
         // Add keyboard navigation

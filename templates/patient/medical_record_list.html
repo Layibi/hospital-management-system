@@ -33,7 +33,7 @@
                                 </div>
                                 <div class="collapse" id="collapseFilters">
                                     <div class="card-body">
-                                        <form method="get" id="filter-form">
+                                        <form method="get" id="filter-form" data-live-filter>
                                             <div class="row">
                                                 <div class="col-md-4 mb-3">
                                                     <label for="patient" class="form-label">Patient</label>
@@ -76,7 +76,7 @@
                                                         <button type="submit" class="btn btn-primary">
                                                             <i class="fas fa-filter me-2"></i>Apply Filters
                                                         </button>
-                                                        <a href="{% url 'medical_record_list' %}" class="btn btn-outline-secondary">
+                                                        <a href="{% url 'medical_record_list' %}" class="btn btn-outline-secondary" data-live-search-reset>
                                                             <i class="fas fa-times me-2"></i>Clear
                                                         </a>
                                                     </div>

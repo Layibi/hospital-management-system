@@ -27,7 +27,7 @@
             <h5 class="mb-0">Search Patients</h5>
         </div>
         <div class="card-body">
-            <form method="get" class="mb-0">
+            <form method="get" class="mb-0" data-live-filter>
                 <div class="row g-3 align-items-end">
                     <div class="col-md-8">
                         <label for="search" class="form-label">Search by name, ID, or phone number</label>
@@ -45,7 +45,7 @@
                         </button>
                     </div>
                     <div class="col-md-2">
-                        <a href="{% url 'patient_list' %}" class="btn btn-outline-secondary w-100">
+                        <a href="{% url 'patient_list' %}" class="btn btn-outline-secondary w-100" data-live-search-reset>
                             <i class="bi bi-arrow-clockwise"></i> Reset
                         </a>
                     </div>

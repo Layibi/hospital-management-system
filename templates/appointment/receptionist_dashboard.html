@@ -123,7 +123,7 @@
                     <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Walk-in
                 </button>
             </div>
-            <form method="get" class="row g-2 mb-3" role="search">
+            <form method="get" class="row g-2 mb-3" role="search" data-live-filter>
                 <div class="col">
                     <label class="visually-hidden" for="patient-search">Search patients</label>
                     <input id="patient-search" class="form-control" type="search" name="patient_search"
@@ -134,7 +134,7 @@
                 </div>
                 {% if patient_search %}
                     <div class="col-auto">
-                        <a class="btn btn-outline-secondary" href="{% url 'receptionist_dashboard' %}">Reset</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'receptionist_dashboard' %}" data-live-search-reset>Reset</a>
                     </div>
                 {% endif %}
             </form>

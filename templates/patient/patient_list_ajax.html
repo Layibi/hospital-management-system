@@ -142,7 +142,7 @@ $(document).ready(function() {
             return;
         }
         
-        if (query.length < 2) {
+        if (query.length < 1) {
             $('#patient-suggestions').hide();
             return;
         }
@@ -166,7 +166,7 @@ $(document).ready(function() {
                     $('#patient-suggestions').html('<div class="list-group-item text-danger">Error</div>').show();
                 }
             });
-        }, 300);
+        }, 220);
     });
     
     $(document).on('click', '.patient-suggestion', function() {

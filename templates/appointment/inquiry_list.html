@@ -70,7 +70,7 @@
     <div class="col-12">
         <!-- Search and Filter Form -->
         <div class="search-form">
-            <form method="get" class="row g-3">
+            <form method="get" class="row g-3" data-live-filter>
                 <div class="col-md-4">
                     <label for="search" class="form-label">Search</label>
                     <input type="text" class="form-control" id="search" name="search" 
@@ -102,6 +102,7 @@
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-search"></i> Search
                         </button>
+                        <a href="{% url 'inquiry_list' %}" class="btn btn-outline-secondary mt-2" data-live-search-reset>Reset</a>
                     </div>
                 </div>
             </form>
@@ -110,7 +111,7 @@
         <!-- Inquiry Tabs -->
         <ul class="nav nav-tabs inquiry-tabs" id="inquiryTabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active" id="appointment-tab" data-bs-toggle="tab" 
+                <button class="nav-link {% if inquiry_type != 'contact' %}active{% endif %}" id="appointment-tab" data-bs-toggle="tab"
                         data-bs-target="#appointment-inquiries" type="button" role="tab">
                     <i class="fas fa-calendar-plus"></i>
                     Appointment Inquiries 
@@ -118,7 +119,7 @@
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="contact-tab" data-bs-toggle="tab" 
+                <button class="nav-link {% if inquiry_type == 'contact' %}active{% endif %}" id="contact-tab" data-bs-toggle="tab"
                         data-bs-target="#contact-inquiries" type="button" role="tab">
                     <i class="fas fa-envelope"></i>
                     Contact Inquiries 
@@ -130,7 +131,7 @@
         <!-- Tab Content -->
         <div class="tab-content" id="inquiryTabContent">
             <!-- Appointment Inquiries Tab -->
-            <div class="tab-pane fade show active" id="appointment-inquiries" role="tabpanel">
+            <div class="tab-pane fade {% if inquiry_type != 'contact' %}show active{% endif %}" id="appointment-inquiries" role="tabpanel">
                 <div class="card border-0">
                     <div class="card-body">
                         {% if appointment_inquiries %}
@@ -217,7 +218,7 @@
             </div>
 
             <!-- Contact Inquiries Tab -->
-            <div class="tab-pane fade" id="contact-inquiries" role="tabpanel">
+            <div class="tab-pane fade {% if inquiry_type == 'contact' %}show active{% endif %}" id="contact-inquiries" role="tabpanel">
                 <div class="card border-0">
                     <div class="card-body">
                         {% if contact_inquiries %}

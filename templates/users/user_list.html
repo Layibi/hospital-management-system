@@ -25,7 +25,7 @@
             <h5 class="mb-0">Search & Filter</h5>
         </div>
         <div class="card-body">
-            <form method="get" class="row g-3">
+            <form method="get" class="row g-3" data-live-filter>
                 <div class="col-md-6">
                     <label for="searchInput" class="form-label">Search</label>
                     <input type="text" name="search" class="form-control" id="searchInput" 
@@ -42,10 +42,11 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-2 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-search me-2"></i> Search
+                <div class="col-md-2 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary flex-fill">
+                        Search
                     </button>
+                    <a href="{% url 'user_list' %}" class="btn btn-outline-secondary flex-fill" data-live-search-reset>Reset</a>
                 </div>
             </form>
         </div>

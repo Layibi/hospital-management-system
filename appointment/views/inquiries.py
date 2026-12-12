@@ -32,7 +32,9 @@ def inquiry_list(request):
     # For now, let any logged-in user access this page to test
     # TODO: Add proper permission checking later
     try:
-        inquiry_type = request.GET.get('type', 'all')  # all, appointment, contact
+        inquiry_type = request.GET.get('type', 'all')
+        if inquiry_type not in ['all', 'appointment', 'contact']:
+            inquiry_type = 'all'
         status_filter = request.GET.get('status', '')
         search_query = request.GET.get('search', '')
         
@@ -59,6 +61,11 @@ def inquiry_list(request):
                 Q(phone__icontains=search_query) |
                 Q(subject__icontains=search_query)
             )
+
+        if inquiry_type == 'appointment':
+            contact_inquiries = ContactInquiry.objects.none()
+        elif inquiry_type == 'contact':
+            appointment_inquiries = AppointmentInquiry.objects.none()
         
         context = {
             'appointment_inquiries': appointment_inquiries[:20],

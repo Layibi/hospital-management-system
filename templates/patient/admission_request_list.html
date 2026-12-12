@@ -30,7 +30,7 @@
                                     <h6 class="mb-0">Search & Filter Requests</h6>
                                 </div>
                                 <div class="card-body">
-                                    <form method="get" class="row g-3">
+                                    <form method="get" class="row g-3" data-live-filter>
                                         <!-- Search Bar -->
                                         <div class="col-md-6">
                                             <label for="search" class="form-label">Search</label>
@@ -58,7 +58,7 @@
                                                 <button type="submit" class="btn btn-primary">
                                                     <i class="bi bi-search"></i> Search
                                                 </button>
-                                                <a href="{% url 'admission_request_list' %}" class="btn btn-outline-secondary">
+                                                <a href="{% url 'admission_request_list' %}" class="btn btn-outline-secondary" data-live-search-reset>
                                                     <i class="bi bi-x-circle"></i> Reset
                                                 </a>
                                             </div>
