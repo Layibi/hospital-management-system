@@ -160,7 +160,7 @@
                             <thead>
                                 <tr>
                                     <th>Patient</th>
-                                    <th>Age</th>
+                                    <th>Age / Group</th>
                                     <th>Last Visit</th>
                                     <th>Status</th>
                                     <th>Records</th>
@@ -186,7 +186,7 @@
                                             </div>
                                         </div>
                                     </td>
-                                    <td>{{ patient.age }}</td>
+                                    <td>{{ patient.age_display }}</td>
                                     <td>{{ patient.last_visit|date:"M d, Y" }}</td>
                                     <td>
                                         <span class="badge bg-{{ patient.status_color }}">{{ patient.status }}</span>

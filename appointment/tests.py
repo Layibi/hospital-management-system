@@ -1,4 +1,5 @@
 import unittest
+from django.utils import timezone
 
 from appointment.forms import AppointmentForm, AppointmentStatusForm
 
@@ -12,6 +13,13 @@ class ReceptionAppointmentFormTests(unittest.TestCase):
                 self.assertFalse(form.fields[field_name].required)
 
         self.assertTrue(form.fields['reason'].required)
+        self.assertEqual(form.initial['date'], timezone.localdate())
+
+    def test_empty_reception_date_falls_back_to_today(self):
+        form = AppointmentForm(allow_unscheduled=True)
+        form.cleaned_data = {'date': None, 'is_emergency': False, 'appointment_type': ''}
+
+        self.assertEqual(form.clean()['date'], timezone.localdate())
 
     def test_status_form_allows_later_schedule_updates(self):
         form = AppointmentStatusForm()

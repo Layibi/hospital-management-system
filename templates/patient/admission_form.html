@@ -133,7 +133,7 @@
                                         <h5 class="mb-1">{{ patient.full_name }}</h5>
                                         <p class="mb-0 text-muted">ID: {{ patient.patient_id }}</p>
                                         <p class="mb-0 text-muted">
-                                            {{ patient.age }} years, {{ patient.get_gender_display }}
+                                            {{ patient.age_display }}, {{ patient.get_gender_display }}
                                             {% if patient.blood_group %}
                                             | {{ patient.blood_group }}
                                             {% endif %}

@@ -67,7 +67,7 @@
                             <tr>
                                 <th>Patient ID</th>
                                 <th>Name</th>
-                                <th>Age</th>
+                                <th>Age / Group</th>
                                 <th>Gender</th>
                                 <th>Phone</th>
                                 <th>Email</th>
@@ -80,7 +80,7 @@
                             <tr data-patient-id="{{ patient.id }}">
                                 <td><strong>{{ patient.patient_id }}</strong></td>
                                 <td>{{ patient.first_name }} {{ patient.last_name }}</td>
-                                <td>{{ patient.age }}</td>
+                                <td>{{ patient.age_display }}</td>
                                 <td>{{ patient.gender }}</td>
                                 <td>{{ patient.phone }}</td>
                                 <td>{{ patient.email|default:"N/A" }}</td>
@@ -201,7 +201,7 @@ $(document).ready(function() {
             html += '<tr data-patient-id="' + patient.id + '" class="search-result">';
             html += '<td><strong>' + patient.patient_id + '</strong></td>';
             html += '<td>' + patient.name + '</td>';
-            html += '<td>' + patient.age + '</td>';
+            html += '<td>' + patient.age_display + '</td>';
             html += '<td>' + patient.gender + '</td>';
             html += '<td>' + patient.phone + '</td>';
             html += '<td>N/A</td>';

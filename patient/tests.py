@@ -5,6 +5,7 @@ from unittest.mock import patch
 from django.test import TestCase
 from django.urls import reverse
 
+from patient.forms.patients import PatientRegistrationForm
 from patient.models import Bed, Nurse, Patient, PatientAdmission, Room
 from patient.normalization import normalize_name, normalize_phone, phone_search_key
 from patient.selectors import find_available_nurse
@@ -22,6 +23,27 @@ class PatientNormalizationTests(unittest.TestCase):
 
     def test_name_normalization_collapses_spaces_and_case(self):
         self.assertEqual(normalize_name('  Amina   NAKATO '), 'amina nakato')
+
+    def test_age_group_supplies_context_when_date_of_birth_is_missing(self):
+        patient = Patient(date_of_birth=None, age_group='CHILD')
+
+        self.assertIsNone(patient.age)
+        self.assertEqual(patient.age_display, 'Child')
+
+
+class PatientRegistrationOptionalFieldsTests(unittest.TestCase):
+    def test_date_of_birth_and_emergency_contact_fields_are_optional(self):
+        form = PatientRegistrationForm()
+
+        for field_name in (
+            'date_of_birth',
+            'age_group',
+            'emergency_contact_name',
+            'emergency_contact_phone',
+            'emergency_contact_relation',
+        ):
+            with self.subTest(field=field_name):
+                self.assertFalse(form.fields[field_name].required)
 
 
 class AdmissionNurseAssignmentTests(TestCase):

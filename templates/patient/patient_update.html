@@ -65,8 +65,13 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
+                                {{ form.age_group|as_crispy_field }}
+                            </div>
+                            <div class="col-md-6 mb-3">
                                 {{ form.blood_group|as_crispy_field }}
                             </div>
+                        </div>
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 {% if patient.profile_picture %}
                                 <div class="mb-2">

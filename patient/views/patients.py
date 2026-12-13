@@ -288,20 +288,22 @@ def patient_search_api(request):
     
     results = []
     for patient in patients:
-        age = patient.age if hasattr(patient, 'age') else 'N/A'
+        age_display = patient.age_display
         blood_group = f" | {patient.blood_group}" if patient.blood_group else ""
         phone = f" | {patient.phone}" if patient.phone else ""
         
         results.append({
             'id': patient.id,
-            'text': f"{patient.patient_id} - {patient.full_name} ({age} yrs, {patient.get_gender_display()}{blood_group}{phone})",
+            'text': f"{patient.patient_id} - {patient.full_name} ({age_display}, {patient.get_gender_display()}{blood_group}{phone})",
             'patient_id': patient.patient_id,
             'name': patient.full_name,
-            'age': age,
+            'age': patient.age,
+            'age_display': age_display,
             'gender': patient.get_gender_display(),
             'blood_group': patient.blood_group or '',
             'phone': patient.phone or '',
-            'date_of_birth': patient.date_of_birth.isoformat(),
+            'date_of_birth': patient.date_of_birth.isoformat() if patient.date_of_birth else '',
+            'age_group': patient.get_age_group_display() if patient.age_group else '',
         })
     
     return JsonResponse({'results': results})
@@ -333,7 +335,8 @@ def patient_duplicate_check_api(request):
                 'patient_id': patient.patient_id,
                 'name': patient.full_name,
                 'phone': patient.phone,
-                'date_of_birth': patient.date_of_birth.isoformat(),
+                'date_of_birth': patient.date_of_birth.isoformat() if patient.date_of_birth else '',
+                'age_group': patient.get_age_group_display() if patient.age_group else '',
             }
             for patient in patients
         ]

@@ -60,7 +60,7 @@
                             <h4 class="mb-1">{{ admission.patient.full_name }}</h4>
                             <p class="mb-0 text-muted">ID: {{ admission.patient.patient_id }}</p>
                             <p class="mb-0 text-muted">
-                                {{ admission.patient.age }} years, {{ admission.patient.get_gender_display }}
+                                {{ admission.patient.age_display }}, {{ admission.patient.get_gender_display }}
                                 {% if admission.patient.blood_group %}
                                 | {{ admission.patient.blood_group }}
                                 {% endif %}

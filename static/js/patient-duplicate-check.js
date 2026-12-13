@@ -50,7 +50,9 @@
             patient.patient_id,
             patient.name,
             patient.phone ? `Phone ${patient.phone}` : '',
-            patient.date_of_birth ? `DOB ${patient.date_of_birth}` : ''
+            patient.date_of_birth
+                ? `DOB ${patient.date_of_birth}`
+                : patient.age_group ? `Age group ${patient.age_group}` : ''
         ].filter(Boolean).join(' · ');
 
         const selectButton = document.createElement('button');

@@ -64,10 +64,9 @@ class PatientAdmissionForm(forms.ModelForm):
         # Create better labels for patients showing ID, name, age, and contact info
         patient_choices = []
         for patient in all_patients:
-            age = patient.age if hasattr(patient, 'age') else 'N/A'
             blood_group = f" | {patient.blood_group}" if patient.blood_group else ""
             phone = f" | {patient.phone}" if patient.phone else ""
-            label = f"{patient.patient_id} - {patient.full_name} ({age} yrs, {patient.get_gender_display()}{blood_group}{phone})"
+            label = f"{patient.patient_id} - {patient.full_name} ({patient.age_display}, {patient.get_gender_display()}{blood_group}{phone})"
             patient_choices.append((patient.id, label))
         
         if patient_choices:

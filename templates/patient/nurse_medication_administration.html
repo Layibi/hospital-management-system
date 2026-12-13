@@ -42,7 +42,7 @@
                             <div class="col-md-6">
                                 <p><strong>Patient ID:</strong> {{ record.patient.patient_id }}</p>
                                 <p><strong>Name:</strong> {{ record.patient.full_name }}</p>
-                                <p><strong>Age:</strong> {{ record.patient.age }} years</p>
+                                <p><strong>Age:</strong> {{ record.patient.age_display }}</p>
                             </div>
                             <div class="col-md-6">
                                 <p><strong>Gender:</strong> {{ record.patient.get_gender_display }}</p>

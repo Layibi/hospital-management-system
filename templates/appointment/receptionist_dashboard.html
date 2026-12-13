@@ -159,7 +159,7 @@
                         <div>
                             <div class="patient-result-name">{{ patient.full_name }}</div>
                             <div class="small text-muted">
-                                {{ patient.patient_id }} · {{ patient.phone }} · DOB {{ patient.date_of_birth|date:"M d, Y" }}
+                                {{ patient.patient_id }} · {{ patient.phone }} · {% if patient.date_of_birth %}DOB {{ patient.date_of_birth|date:"M d, Y" }}{% elif patient.age_group %}{{ patient.get_age_group_display }}{% else %}DOB not provided{% endif %}
                             </div>
                         </div>
                         <a class="btn btn-sm btn-outline-primary"
@@ -304,7 +304,7 @@
                             <strong>Possible existing patient</strong>
                             {% for patient in registration_form.possible_duplicates %}
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
-                                    <span>{{ patient.patient_id }} · {{ patient.full_name }} · {{ patient.phone }} · DOB {{ patient.date_of_birth|date:"M d, Y" }}</span>
+                                    <span>{{ patient.patient_id }} · {{ patient.full_name }} · {{ patient.phone }} · {% if patient.date_of_birth %}DOB {{ patient.date_of_birth|date:"M d, Y" }}{% elif patient.age_group %}{{ patient.get_age_group_display }}{% else %}DOB not provided{% endif %}</span>
                                     <button class="btn btn-sm btn-outline-primary" type="button" data-select-existing-id="{{ patient.pk }}">Select Existing Patient</button>
                                 </div>
                             {% endfor %}
@@ -319,6 +319,7 @@
                             {{ registration_form.date_of_birth|as_crispy_field }}
                             <div class="form-text">mm/dd/yyyy</div>
                         </div>
+                        <div>{{ registration_form.age_group|as_crispy_field }}</div>
                         <div>{{ registration_form.blood_group|as_crispy_field }}</div>
                         <div>{{ registration_form.profile_picture|as_crispy_field }}</div>
                         <div>{{ registration_form.phone|as_crispy_field }}</div>

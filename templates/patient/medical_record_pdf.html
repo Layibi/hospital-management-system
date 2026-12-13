@@ -283,7 +283,7 @@
                 </div>
                 <div class="info-row">
                     <span class="label">Date of Birth:</span>
-                    <span class="value">{{ record.patient.date_of_birth|date:"F d, Y" }}</span>
+                    <span class="value">{{ record.patient.date_of_birth|date:"F d, Y"|default:"Not provided" }}</span>
                 </div>
                 <div class="info-row">
                     <span class="label">Gender:</span>

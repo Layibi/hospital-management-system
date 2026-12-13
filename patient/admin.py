@@ -46,7 +46,10 @@ class PatientAdmin(admin.ModelAdmin):
     readonly_fields = ('patient_id', 'registration_date', 'last_updated')
     fieldsets = (
         ('Personal Information', {
-            'fields': ('patient_id', 'first_name', 'last_name', 'gender', 'date_of_birth', 'blood_group')
+            'fields': (
+                'patient_id', 'first_name', 'last_name', 'gender',
+                'date_of_birth', 'age_group', 'blood_group',
+            )
         }),
         ('Contact Information', {
             'fields': ('phone', 'email', 'address')

@@ -18,6 +18,7 @@ class PatientRegistrationForm(forms.ModelForm):
     
     # Override date field to use a date picker widget
     date_of_birth = forms.DateField(
+        required=False,
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
     )
     
@@ -37,6 +38,7 @@ class PatientRegistrationForm(forms.ModelForm):
             'first_name': forms.TextInput(attrs={'class': 'form-control'}),
             'last_name': forms.TextInput(attrs={'class': 'form-control'}),
             'gender': forms.Select(attrs={'class': 'form-select'}),
+            'age_group': forms.Select(attrs={'class': 'form-select'}),
             'blood_group': forms.Select(attrs={'class': 'form-select'}),
             'email': forms.EmailInput(attrs={'class': 'form-control'}),
             'phone': forms.TextInput(attrs={'class': 'form-control'}),
@@ -87,7 +89,10 @@ class PatientRegistrationForm(forms.ModelForm):
         return phone
 
     def clean_emergency_contact_phone(self):
-        phone = normalize_phone(self.cleaned_data['emergency_contact_phone'])
+        value = self.cleaned_data['emergency_contact_phone']
+        if not value.strip():
+            return ''
+        phone = normalize_phone(value)
         if not phone:
             raise forms.ValidationError('Enter a valid phone number.')
         return phone

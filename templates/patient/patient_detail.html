@@ -72,11 +72,15 @@
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span class="fw-bold">Date of Birth:</span>
-                            <span>{{ patient.date_of_birth|date:"F j, Y" }}</span>
+                            <span>{{ patient.date_of_birth|date:"F j, Y"|default:"Not provided" }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span class="fw-bold">Age:</span>
-                            <span>{{ patient.age }} years</span>
+                            <span>{% if patient.date_of_birth %}{{ patient.age }} years{% else %}Not provided{% endif %}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span class="fw-bold">Age group:</span>
+                            <span>{{ patient.get_age_group_display|default:"Not provided" }}</span>
                         </li>
                         <li class="list-group-item d-flex justify-content-between">
                             <span class="fw-bold">Blood Group:</span>

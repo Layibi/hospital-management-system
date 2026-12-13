@@ -19,6 +19,15 @@ class Patient(models.Model):
         (FEMALE, 'Female'),
         (OTHER, 'Other'),
     ]
+
+    AGE_GROUP_CHOICES = [
+        ('INFANT_TODDLER', 'Infant / Toddler'),
+        ('CHILD', 'Child'),
+        ('YOUTH', 'Youth'),
+        ('ADULT', 'Adult'),
+        ('SENIOR', 'Senior'),
+        ('OTHER', 'Other'),
+    ]
     
     BLOOD_GROUPS = [
         ('A+', 'A+'), ('A-', 'A-'),
@@ -40,7 +49,8 @@ class Patient(models.Model):
     first_name = models.CharField(max_length=50)
     last_name = models.CharField(max_length=50)
     gender = models.CharField(max_length=1, choices=GENDER_CHOICES)
-    date_of_birth = models.DateField()
+    date_of_birth = models.DateField(null=True, blank=True)
+    age_group = models.CharField(max_length=20, choices=AGE_GROUP_CHOICES, blank=True)
     blood_group = models.CharField(max_length=3, choices=BLOOD_GROUPS, blank=True)
     profile_picture = models.ImageField(upload_to='patients/', blank=True, null=True)
     
@@ -49,9 +59,9 @@ class Patient(models.Model):
     phone = models.CharField(max_length=20)
     phone_normalized = models.CharField(max_length=20, blank=True, db_index=True, editable=False)
     address = models.TextField()
-    emergency_contact_name = models.CharField(max_length=100)
-    emergency_contact_phone = models.CharField(max_length=20)
-    emergency_contact_relation = models.CharField(max_length=50)
+    emergency_contact_name = models.CharField(max_length=100, blank=True)
+    emergency_contact_phone = models.CharField(max_length=20, blank=True)
+    emergency_contact_relation = models.CharField(max_length=50, blank=True)
     
     # Medical Information
     allergies = models.TextField(blank=True)
@@ -102,10 +112,20 @@ class Patient(models.Model):
     @property
     def age(self):
         """Calculate patient's age based on date of birth"""
+        if not self.date_of_birth:
+            return None
         today = timezone.now().date()
         return today.year - self.date_of_birth.year - (
             (today.month, today.day) < (self.date_of_birth.month, self.date_of_birth.day)
         )
+
+    @property
+    def age_display(self):
+        if self.date_of_birth:
+            return f'{self.age} years'
+        if self.age_group:
+            return self.get_age_group_display()
+        return 'Not provided'
     
     @property
     def full_name(self):

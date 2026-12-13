@@ -24,7 +24,7 @@
                                 </div>
                                 <div class="card-body">
                                     <p><strong>Name:</strong> {{ admission_request.patient.full_name }}</p>
-                                    <p><strong>Age:</strong> {{ admission_request.patient.age }} years</p>
+                                    <p><strong>Age:</strong> {{ admission_request.patient.age_display }}</p>
                                     <p><strong>Phone:</strong> {{ admission_request.patient.phone }}</p>
                                     <p><strong>Blood Group:</strong> {{ admission_request.patient.blood_group|default:"Not specified" }}</p>
                                 </div>

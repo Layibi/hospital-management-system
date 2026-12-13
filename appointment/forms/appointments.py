@@ -78,7 +78,9 @@ class AppointmentForm(forms.ModelForm):
         self.duplicate_submission = False
         if not self.is_bound:
             self.initial.setdefault('booking_key', booking_key)
-            if not self.allow_unscheduled and not self.instance.pk:
+            if self.allow_unscheduled and not self.instance.pk:
+                self.initial.setdefault('date', timezone.localdate())
+            elif not self.instance.pk:
                 self.initial.setdefault('date', timezone.now().date())
 
         if self.allow_unscheduled:
@@ -173,6 +175,8 @@ class AppointmentForm(forms.ModelForm):
         # Handle emergency flag
         is_emergency = cleaned_data.get('is_emergency', False)
         appointment_type = cleaned_data.get('appointment_type')
+        if self.allow_unscheduled and not cleaned_data.get('date'):
+            cleaned_data['date'] = timezone.localdate()
         
         if is_emergency and appointment_type != Appointment.EMERGENCY:
             print(f"Setting appointment type to EMERGENCY due to is_emergency flag")
