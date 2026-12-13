@@ -2,6 +2,9 @@ from django.db import models
 from django.conf import settings
 from django.utils.text import slugify
 from django.urls import reverse
+import uuid
+
+from patient.normalization import normalize_phone, normalize_whitespace
 
 # Create your models here.
 
@@ -14,9 +17,11 @@ class ContactInquiry(models.Model):
     ]
     
     # Basic Info
+    submission_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     name = models.CharField(max_length=100)
     email = models.EmailField()
     phone = models.CharField(max_length=20)
+    phone_normalized = models.CharField(max_length=20, blank=True, db_index=True, editable=False)
     subject = models.CharField(max_length=200)
     message = models.TextField()
     
@@ -41,6 +46,18 @@ class ContactInquiry(models.Model):
     
     def __str__(self):
         return f"{self.name} - {self.subject} ({self.status})"
+
+    def save(self, *args, **kwargs):
+        self.name = normalize_whitespace(self.name)
+        self.phone = normalize_phone(self.phone) or normalize_whitespace(self.phone)
+        self.phone_normalized = normalize_phone(self.phone)
+        if not self.submission_key:
+            self.submission_key = uuid.uuid4()
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {
+                'name', 'phone', 'phone_normalized', 'submission_key',
+            }
+        super().save(*args, **kwargs)
     
     def get_status_badge_class(self):
         """Return Bootstrap badge class for status"""
@@ -70,9 +87,11 @@ class AppointmentInquiry(models.Model):
     ]
     
     # Basic Info
+    submission_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     name = models.CharField(max_length=100)
     email = models.EmailField()
     phone = models.CharField(max_length=20)
+    phone_normalized = models.CharField(max_length=20, blank=True, db_index=True, editable=False)
     department = models.CharField(max_length=50, choices=DEPARTMENT_CHOICES)
     preferred_doctor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='appointment_inquiries', limit_choices_to={'role': 'DOCTOR'})
     message = models.TextField()
@@ -102,6 +121,18 @@ class AppointmentInquiry(models.Model):
     
     def __str__(self):
         return f"{self.name} - {self.get_department_display()} ({self.status})"
+
+    def save(self, *args, **kwargs):
+        self.name = normalize_whitespace(self.name)
+        self.phone = normalize_phone(self.phone) or normalize_whitespace(self.phone)
+        self.phone_normalized = normalize_phone(self.phone)
+        if not self.submission_key:
+            self.submission_key = uuid.uuid4()
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {
+                'name', 'phone', 'phone_normalized', 'submission_key',
+            }
+        super().save(*args, **kwargs)
     
     def get_status_badge_class(self):
         """Return Bootstrap badge class for status"""

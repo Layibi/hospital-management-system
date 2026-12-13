@@ -4,6 +4,7 @@ from django.core.files.base import ContentFile
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Q
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -12,10 +13,17 @@ from django.core.mail import send_mail
 from django.conf import settings
 from website.models import AppointmentInquiry, ContactInquiry, Blog, BlogSubscription, BlogComment
 from website.forms import BlogForm, BlogSubscriptionForm, BlogCommentForm
+from patient.normalization import normalize_phone
 from users.models import User
 import os
+import uuid
 
-# Create your views here.
+
+def _submission_key(request):
+    try:
+        return uuid.UUID(request.POST.get('submission_key', ''))
+    except (TypeError, ValueError, AttributeError):
+        return None
 
 
 def index(request):
@@ -28,6 +36,19 @@ def about(request):
 
 def contact(request):
     if request.method == 'POST':
+        submission_key = _submission_key(request)
+        if not submission_key:
+            return render(request, 'website/contact.html', {
+                'error_message': 'This form expired. Please submit it again.',
+                'submission_key': uuid.uuid4(),
+            })
+        existing = ContactInquiry.objects.filter(submission_key=submission_key).first()
+        if existing:
+            return render(request, 'website/contact.html', {
+                'success_message': f'Your message has already been received. We will contact you soon at {existing.email}.',
+                'submission_key': uuid.uuid4(),
+            })
+
         # Get form data
         name = request.POST.get('name')
         email = request.POST.get('email')
@@ -38,9 +59,15 @@ def contact(request):
         # Validate required fields
         if not all([name, email, phone, subject, message]):
             context = {
-                'error_message': 'Please fill in all required fields.'
+                'error_message': 'Please fill in all required fields.',
+                'submission_key': submission_key,
             }
             return render(request, 'website/contact.html', context)
+        if not normalize_phone(phone):
+            return render(request, 'website/contact.html', {
+                'error_message': 'Enter a valid phone number.',
+                'submission_key': submission_key,
+            })
         
         try:
             # Create the contact inquiry
@@ -48,24 +75,36 @@ def contact(request):
                 name=name,
                 email=email,
                 phone=phone,
+                submission_key=submission_key,
                 subject=subject,
                 message=message
             )
-            contact_inquiry.save()
+            try:
+                contact_inquiry.save()
+            except IntegrityError:
+                existing = ContactInquiry.objects.filter(submission_key=submission_key).first()
+                if not existing:
+                    raise
+                return render(request, 'website/contact.html', {
+                    'success_message': f'Your message has already been received. We will contact you soon at {existing.email}.',
+                    'submission_key': uuid.uuid4(),
+                })
             
             success_message = f'Your message has been sent successfully! We will contact you soon at {email}.'
             context = {
-                'success_message': success_message
+                'success_message': success_message,
+                'submission_key': uuid.uuid4(),
             }
             return render(request, 'website/contact.html', context)
             
         except Exception as e:
             context = {
-                'error_message': 'There was an error sending your message. Please try again.'
+                'error_message': 'There was an error sending your message. Please try again.',
+                'submission_key': submission_key,
             }
             return render(request, 'website/contact.html', context)
     
-    return render(request, 'website/contact.html')
+    return render(request, 'website/contact.html', {'submission_key': uuid.uuid4()})
 
 
 def doctors(request):
@@ -92,6 +131,21 @@ def appointment_inquiry(request):
     doctors = User.objects.filter(role='DOCTOR').order_by('first_name', 'last_name')
     
     if request.method == 'POST':
+        submission_key = _submission_key(request)
+        if not submission_key:
+            return render(request, 'website/appointment_inquiry.html', {
+                'error_message': 'This form expired. Please submit it again.',
+                'doctors': doctors,
+                'submission_key': uuid.uuid4(),
+            })
+        existing = AppointmentInquiry.objects.filter(submission_key=submission_key).first()
+        if existing:
+            return render(request, 'website/appointment_inquiry.html', {
+                'success_message': f'Your appointment inquiry has already been received. We will contact you soon at {existing.email}.',
+                'doctors': doctors,
+                'submission_key': uuid.uuid4(),
+            })
+
         # Get form data
         name = request.POST.get('name')
         email = request.POST.get('email')
@@ -105,9 +159,16 @@ def appointment_inquiry(request):
         if not all([name, email, phone, department, message, preferred_date]):
             context = {
                 'error_message': 'Please fill in all required fields.',
-                'doctors': doctors
+                'doctors': doctors,
+                'submission_key': submission_key,
             }
             return render(request, 'website/appointment_inquiry.html', context)
+        if not normalize_phone(phone):
+            return render(request, 'website/appointment_inquiry.html', {
+                'error_message': 'Enter a valid phone number.',
+                'doctors': doctors,
+                'submission_key': submission_key,
+            })
         
         try:
             # Get preferred doctor if selected
@@ -123,6 +184,7 @@ def appointment_inquiry(request):
                 name=name,
                 email=email,
                 phone=phone,
+                submission_key=submission_key,
                 department=department,
                 preferred_doctor=preferred_doctor,
                 message=message,
@@ -137,7 +199,8 @@ def appointment_inquiry(request):
                 if uploaded_file.size > 5 * 1024 * 1024:  # 5MB in bytes
                     context = {
                         'error_message': 'File size must be less than 5MB. Please choose a smaller file.',
-                        'doctors': doctors
+                        'doctors': doctors,
+                        'submission_key': submission_key,
                     }
                     return render(request, 'website/appointment_inquiry.html', context)
                 
@@ -148,7 +211,8 @@ def appointment_inquiry(request):
                 if file_extension not in allowed_extensions:
                     context = {
                         'error_message': 'Invalid file type. Please upload PDF, DOC, DOCX, JPG, or PNG files only.',
-                        'doctors': doctors
+                        'doctors': doctors,
+                        'submission_key': submission_key,
                     }
                     return render(request, 'website/appointment_inquiry.html', context)
                 
@@ -156,7 +220,17 @@ def appointment_inquiry(request):
                 inquiry.health_records = uploaded_file
             
             # Save the inquiry
-            inquiry.save()
+            try:
+                inquiry.save()
+            except IntegrityError:
+                existing = AppointmentInquiry.objects.filter(submission_key=submission_key).first()
+                if not existing:
+                    raise
+                return render(request, 'website/appointment_inquiry.html', {
+                    'success_message': f'Your appointment inquiry has already been received. We will contact you soon at {existing.email}.',
+                    'doctors': doctors,
+                    'submission_key': uuid.uuid4(),
+                })
             
             success_message = f'Your appointment inquiry has been submitted successfully! We will contact you soon at {email}.'
             if inquiry.health_records:
@@ -164,18 +238,21 @@ def appointment_inquiry(request):
             
             context = {
                 'success_message': success_message,
-                'doctors': doctors
+                'doctors': doctors,
+                'submission_key': uuid.uuid4(),
             }
             return render(request, 'website/appointment_inquiry.html', context)
             
         except Exception as e:
             context = {
                 'error_message': 'There was an error submitting your inquiry. Please try again.',
-                'doctors': doctors
+                'doctors': doctors,
+                'submission_key': submission_key,
             }
             return render(request, 'website/appointment_inquiry.html', context)
     
     context = {
-        'doctors': doctors
+        'doctors': doctors,
+        'submission_key': uuid.uuid4(),
     }
     return render(request, 'website/appointment_inquiry.html', context)

@@ -1,9 +1,11 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
 from django.db.models import Q, Count
 from django.http import HttpResponse, Http404, JsonResponse
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.template.loader import get_template
 from xhtml2pdf import pisa
 from django.core.paginator import Paginator
@@ -26,6 +28,13 @@ from patient.forms import (
 from users.decorators import receptionist_required, doctor_required, admin_required, nurse_required
 from users.models import User
 from appointment.models import Appointment
+from patient.normalization import (
+    find_possible_duplicates,
+    normalize_phone,
+    normalize_whitespace,
+    patient_name_search_filter,
+    phone_search_key,
+)
 from lab.models import LabOrder
 from pharmacy.models import PrescriptionLine
 
@@ -44,17 +53,16 @@ def patient_list(request):
         print(f"Doctor {request.user.username} accessed patient_list")
     
     # Get search query directly from URL parameter
-    search_query = request.GET.get('search', '').strip()
+    search_query = normalize_whitespace(request.GET.get('search', ''))
     patients = Patient.objects.all().order_by('-registration_date')
     
     # Apply search filters if provided
     if search_query:
-        patients = patients.filter(
-            Q(first_name__icontains=search_query) | 
-            Q(last_name__icontains=search_query) | 
-            Q(patient_id__icontains=search_query) | 
-            Q(phone__icontains=search_query)
-        )
+        search_filters = patient_name_search_filter(search_query) | Q(patient_id__icontains=search_query)
+        phone_key = phone_search_key(search_query)
+        if phone_key:
+            search_filters |= Q(phone_normalized__icontains=phone_key)
+        patients = patients.filter(search_filters)
     
     context = {
         'patients': patients,
@@ -114,14 +122,51 @@ def patient_register(request):
                 # Continue without the cropped image
                 
         form = PatientRegistrationForm(request.POST, request.FILES)
+        existing = form.get_existing_registration()
+        if existing:
+            messages.info(request, f'This patient was already registered with ID: {existing.patient_id}.')
+            return redirect('patient_detail', pk=existing.id)
         if form.is_valid():
-            patient = form.save()
-            messages.success(request, f'Patient registered successfully with ID: {patient.patient_id}')
-            return redirect('patient_detail', pk=patient.id)
+            if (
+                form.possible_duplicates
+                and not form.cleaned_data.get('confirm_possible_duplicate')
+            ):
+                messages.warning(request, 'Review the possible existing patient matches before registering a new profile.')
+                return render(request, 'patient/patient_register.html', {
+                    'form': form,
+                    'possible_duplicates': form.possible_duplicates,
+                })
+            try:
+                patient = form.save()
+            except IntegrityError:
+                messages.error(request, 'The patient could not be saved because another registration is being processed. Please try again.')
+            else:
+                if form.duplicate_submission:
+                    messages.info(request, f'This patient was already registered with ID: {patient.patient_id}.')
+                else:
+                    messages.success(request, f'Patient registered successfully with ID: {patient.patient_id}')
+                return redirect('patient_detail', pk=patient.id)
     else:
-        form = PatientRegistrationForm()
+        initial = {}
+        full_name = normalize_whitespace(request.GET.get('name', ''))
+        if full_name:
+            first_name, separator, last_name = full_name.partition(' ')
+            initial['first_name'] = request.GET.get('first_name') or first_name
+            initial['last_name'] = request.GET.get('last_name') or last_name
+        for field in ('first_name', 'last_name', 'email', 'phone', 'date_of_birth'):
+            value = request.GET.get(field)
+            if value and field not in initial:
+                initial[field] = (
+                    normalize_phone(value)
+                    if field == 'phone'
+                    else parse_date(value) if field == 'date_of_birth' else value.strip()
+                )
+        form = PatientRegistrationForm(initial=initial)
     
-    return render(request, 'patient/patient_register.html', {'form': form})
+    return render(request, 'patient/patient_register.html', {
+        'form': form,
+        'possible_duplicates': form.possible_duplicates,
+    })
 
 
 @login_required
@@ -229,18 +274,17 @@ def patient_list_ajax(request):
 @login_required
 def patient_search_api(request):
     """AJAX endpoint for patient search"""
-    query = request.GET.get('q', '').strip()
+    query = normalize_whitespace(request.GET.get('q', ''))
     
     if len(query) < 1:
         return JsonResponse({'results': []})
     
     # Search patients by name, patient_id, or phone
-    patients = Patient.objects.filter(
-        Q(first_name__icontains=query) |
-        Q(last_name__icontains=query) |
-        Q(patient_id__icontains=query) |
-        Q(phone__icontains=query)
-    ).order_by('first_name', 'last_name')[:20]  # Limit to 20 results
+    patient_filters = patient_name_search_filter(query) | Q(patient_id__icontains=query)
+    phone_key = phone_search_key(query)
+    if phone_key:
+        patient_filters |= Q(phone_normalized__icontains=phone_key)
+    patients = Patient.objects.filter(patient_filters).order_by('first_name', 'last_name')[:20]
     
     results = []
     for patient in patients:
@@ -256,7 +300,41 @@ def patient_search_api(request):
             'age': age,
             'gender': patient.get_gender_display(),
             'blood_group': patient.blood_group or '',
-            'phone': patient.phone or ''
+            'phone': patient.phone or '',
+            'date_of_birth': patient.date_of_birth.isoformat(),
         })
     
     return JsonResponse({'results': results})
+
+
+@receptionist_required
+def patient_duplicate_check_api(request):
+    first_name = normalize_whitespace(request.GET.get('first_name', ''))
+    last_name = normalize_whitespace(request.GET.get('last_name', ''))
+    phone = request.GET.get('phone', '')
+    date_of_birth = parse_date(request.GET.get('date_of_birth', ''))
+    phone_digits = re.sub(r'\D', '', phone)
+    has_phone = len(phone_digits) >= 7
+
+    if not has_phone and not (first_name and last_name and date_of_birth):
+        return JsonResponse({'results': []})
+
+    patients = find_possible_duplicates(
+        first_name=first_name,
+        last_name=last_name,
+        phone=phone if has_phone else '',
+        date_of_birth=date_of_birth,
+        partial_phone=True,
+    )
+    return JsonResponse({
+        'results': [
+            {
+                'id': patient.pk,
+                'patient_id': patient.patient_id,
+                'name': patient.full_name,
+                'phone': patient.phone,
+                'date_of_birth': patient.date_of_birth.isoformat(),
+            }
+            for patient in patients
+        ]
+    })

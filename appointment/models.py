@@ -2,6 +2,7 @@ from django.db import models
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from patient.models import Patient
+import uuid
 
 
 class DoctorAvailability(models.Model):
@@ -183,6 +184,7 @@ class Appointment(models.Model):
     ]
     
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='appointments')
+    booking_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     doctor = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='appointments')
     
     # Appointment details
@@ -283,6 +285,8 @@ class Appointment(models.Model):
     
     def save(self, *args, **kwargs):
         """Override save to ensure validation is called"""
+        if not self.booking_key:
+            self.booking_key = uuid.uuid4()
         self.full_clean()
         super().save(*args, **kwargs)
     

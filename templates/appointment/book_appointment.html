@@ -53,9 +53,10 @@
             </div>
             {% endif %}
             
-            <form method="post" id="appointment-form">
+            <form method="post" id="appointment-form" data-disable-on-submit>
                 {% csrf_token %}
                 <input type="hidden" name="time_slot" id="time_slot">
+                {{ form.booking_key }}
                 
                 <div class="row">
                     <!-- Step 1: Patient and Appointment Type -->

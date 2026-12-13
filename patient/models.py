@@ -5,6 +5,7 @@ from django.urls import reverse
 import json
 
 from core import constants
+from patient.normalization import normalize_phone, normalize_whitespace
 
 
 class Patient(models.Model):
@@ -33,6 +34,7 @@ class Patient(models.Model):
         default=None, 
         editable=False
     )
+    registration_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     
     # Personal Information
     first_name = models.CharField(max_length=50)
@@ -45,6 +47,7 @@ class Patient(models.Model):
     # Contact Information
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=20)
+    phone_normalized = models.CharField(max_length=20, blank=True, db_index=True, editable=False)
     address = models.TextField()
     emergency_contact_name = models.CharField(max_length=100)
     emergency_contact_phone = models.CharField(max_length=20)
@@ -65,6 +68,19 @@ class Patient(models.Model):
         return f"{self.first_name} {self.last_name} ({self.patient_id})"
     
     def save(self, *args, **kwargs):
+        self.first_name = normalize_whitespace(self.first_name)
+        self.last_name = normalize_whitespace(self.last_name)
+        self.emergency_contact_name = normalize_whitespace(self.emergency_contact_name)
+        self.emergency_contact_relation = normalize_whitespace(self.emergency_contact_relation)
+        self.phone = normalize_phone(self.phone) or normalize_whitespace(self.phone)
+        self.phone_normalized = normalize_phone(self.phone)
+        self.emergency_contact_phone = (
+            normalize_phone(self.emergency_contact_phone)
+            or normalize_whitespace(self.emergency_contact_phone)
+        )
+        if not self.registration_key:
+            self.registration_key = uuid.uuid4()
+
         # Generate patient ID if it's a new patient
         if not self.patient_id:
             year = timezone.now().year
@@ -72,6 +88,12 @@ class Patient(models.Model):
             count = Patient.objects.count() + 1
             # Format: P-YEAR-COUNT (e.g., P-2023-0001)
             self.patient_id = f"P-{year}-{count:04d}"
+        if kwargs.get('update_fields') is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {
+                'first_name', 'last_name', 'emergency_contact_name',
+                'emergency_contact_relation', 'phone', 'phone_normalized',
+                'emergency_contact_phone', 'registration_key',
+            }
         super().save(*args, **kwargs)
     
     def get_absolute_url(self):

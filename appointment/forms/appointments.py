@@ -2,6 +2,7 @@ from django import forms
 from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
+import uuid
 
 from appointment.models import Appointment, DoctorAvailability, DoctorLeaveRequest
 from patient.models import Patient
@@ -25,6 +26,7 @@ class TimeSlotForm(forms.Form):
 
 class AppointmentForm(forms.ModelForm):
     """Form for creating and editing appointments"""
+    booking_key = forms.UUIDField(required=True, widget=forms.HiddenInput())
     doctor = forms.ModelChoiceField(
         queryset=User.objects.filter(role=User.DOCTOR),
         required=True,
@@ -62,6 +64,19 @@ class AppointmentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
+        booking_key = self.instance.booking_key
+        if self.is_bound:
+            submitted_key = self.data.get('booking_key')
+            try:
+                booking_key = uuid.UUID(str(submitted_key)) if submitted_key else booking_key
+            except (TypeError, ValueError, AttributeError):
+                pass
+        if not booking_key:
+            booking_key = uuid.uuid4()
+        self.booking_key_value = booking_key
+        self.duplicate_submission = False
+        if not self.is_bound:
+            self.initial.setdefault('booking_key', booking_key)
         
         print(f"AppointmentForm initialized with user: {self.user}")
         
@@ -92,6 +107,32 @@ class AppointmentForm(forms.ModelForm):
             print("Form initialized with data:")
             for field_name, value in kwargs['initial'].items():
                 print(f"- {field_name}: {value}")
+
+    def get_existing_booking(self):
+        if self.instance.pk:
+            return None
+        booking_key = (
+            self.cleaned_data.get('booking_key')
+            if hasattr(self, 'cleaned_data')
+            else None
+        ) or self.booking_key_value
+        return Appointment.objects.filter(booking_key=booking_key).first()
+
+    def save(self, commit=True):
+        if not self.instance.pk:
+            existing = self.get_existing_booking()
+            if existing:
+                self.duplicate_submission = True
+                self.instance = existing
+                return existing
+
+        instance = super().save(commit=False)
+        if not instance.pk:
+            instance.booking_key = self.cleaned_data.get('booking_key') or self.booking_key_value
+        if commit:
+            instance.save()
+            self.save_m2m()
+        return instance
     
     def clean(self):
         cleaned_data = super().clean()

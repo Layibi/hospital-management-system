@@ -10,6 +10,7 @@ from .patients import (
     patient_update,
     patient_list_ajax,
     patient_search_api,
+    patient_duplicate_check_api,
 )
 from .medical_records import (
     create_medical_record,
@@ -61,6 +62,7 @@ __all__ = [
     "patient_update",
     "patient_list_ajax",
     "patient_search_api",
+    "patient_duplicate_check_api",
     "create_medical_record",
     "view_medical_record",
     "update_medical_record",

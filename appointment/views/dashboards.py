@@ -2,6 +2,7 @@ from django import forms
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
 from django.db.models import Q
 from django.http import JsonResponse
 from django.urls import reverse
@@ -20,6 +21,7 @@ from appointment.models import Appointment, DoctorAvailability, DoctorLeaveReque
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
 from patient.forms import PatientRegistrationForm
 from patient.models import Patient, PatientAdmission
+from patient.normalization import normalize_whitespace, patient_name_search_filter, phone_search_key
 from users.models import User
 from lab.models import LabOrder
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
@@ -128,20 +130,53 @@ def receptionist_dashboard(request):
         action = request.POST.get('front_desk_action')
         if action == 'register_patient':
             registration_form = PatientRegistrationForm(request.POST, request.FILES)
-            if registration_form.is_valid():
-                patient = registration_form.save()
-                messages.success(request, f'{patient.full_name} was registered.')
+            existing = registration_form.get_existing_registration()
+            if existing:
+                messages.info(request, f'This patient was already registered with ID: {existing.patient_id}.')
                 return redirect(
-                    f'{reverse("receptionist_dashboard")}?patient_id={patient.pk}#appointment-booking'
+                    f'{reverse("receptionist_dashboard")}?patient_id={existing.pk}#appointment-booking'
                 )
-            registration_form_open = True
+            if registration_form.is_valid():
+                if (
+                    registration_form.possible_duplicates
+                    and not registration_form.cleaned_data.get('confirm_possible_duplicate')
+                ):
+                    messages.warning(request, 'Review the possible existing patient matches before registering a new profile.')
+                    registration_form_open = True
+                else:
+                    try:
+                        patient = registration_form.save()
+                    except IntegrityError:
+                        messages.error(request, 'The patient could not be saved because another registration is being processed. Please try again.')
+                        registration_form_open = True
+                    else:
+                        if registration_form.duplicate_submission:
+                            messages.info(request, f'This patient was already registered with ID: {patient.patient_id}.')
+                        else:
+                            messages.success(request, f'{patient.full_name} was registered.')
+                        return redirect(
+                            f'{reverse("receptionist_dashboard")}?patient_id={patient.pk}#appointment-booking'
+                        )
+            else:
+                registration_form_open = True
         elif action == 'book_appointment':
             selected_patient_id = request.POST.get('patient', '')
             appointment_form = AppointmentForm(request.POST, user=request.user)
             appointment_form.fields['start_time'].widget.attrs.pop('readonly', None)
             appointment_form.fields['end_time'].widget.attrs.pop('readonly', None)
+            existing_appointment = appointment_form.get_existing_booking()
+            if existing_appointment:
+                messages.info(request, 'This appointment was already booked.')
+                return redirect(
+                    f'{reverse("receptionist_dashboard")}?patient_id={existing_appointment.patient_id}#appointment-booking'
+                )
             if appointment_form.is_valid():
                 appointment = appointment_form.save(commit=False)
+                if appointment_form.duplicate_submission:
+                    messages.info(request, 'This appointment was already booked.')
+                    return redirect(
+                        f'{reverse("receptionist_dashboard")}?patient_id={appointment.patient_id}#appointment-booking'
+                    )
                 appointment.status = Appointment.SCHEDULED
                 appointment.created_by = request.user
                 if appointment_form.cleaned_data.get('is_emergency'):
@@ -149,11 +184,35 @@ def receptionist_dashboard(request):
                 try:
                     appointment.save()
                 except ValidationError as error:
+                    existing_appointment = appointment_form.get_existing_booking()
+                    if existing_appointment:
+                        messages.info(request, 'This appointment was already booked.')
+                        return redirect(
+                            f'{reverse("receptionist_dashboard")}?patient_id={existing_appointment.patient_id}#appointment-booking'
+                        )
                     appointment_form.add_error(None, error)
+                except IntegrityError:
+                    existing_appointment = appointment_form.get_existing_booking()
+                    if existing_appointment:
+                        messages.info(request, 'This appointment was already booked.')
+                        return redirect(
+                            f'{reverse("receptionist_dashboard")}?patient_id={existing_appointment.patient_id}#appointment-booking'
+                        )
+                    appointment_form.add_error(
+                        None,
+                        'The appointment could not be saved because a conflicting booking is being processed.',
+                    )
                 else:
                     messages.success(request, f'Appointment booked for {appointment.patient.full_name}.')
                     return redirect(
                         f'{reverse("receptionist_dashboard")}?patient_id={appointment.patient_id}#appointment-booking'
+                    )
+            else:
+                existing_appointment = appointment_form.get_existing_booking()
+                if existing_appointment:
+                    messages.info(request, 'This appointment was already booked.')
+                    return redirect(
+                        f'{reverse("receptionist_dashboard")}?patient_id={existing_appointment.patient_id}#appointment-booking'
                     )
 
     selected_patient = (
@@ -165,17 +224,17 @@ def receptionist_dashboard(request):
         appointment_form.fields['patient'].widget = forms.HiddenInput()
         appointment_form.initial['patient'] = selected_patient
 
-    patient_search = request.GET.get('patient_search', '').strip()
+    patient_search = normalize_whitespace(request.GET.get('patient_search', ''))
     patient_results = Patient.objects.none()
     if patient_search:
-        name_match = Q()
-        for word in patient_search.split():
-            name_match &= Q(first_name__icontains=word) | Q(last_name__icontains=word)
-        patient_results = Patient.objects.filter(
-            name_match
+        patient_filters = (
+            patient_name_search_filter(patient_search)
             | Q(patient_id__icontains=patient_search)
-            | Q(phone__icontains=patient_search)
-        ).order_by('first_name', 'last_name')[:10]
+        )
+        phone_key = phone_search_key(patient_search)
+        if phone_key:
+            patient_filters |= Q(phone_normalized__icontains=phone_key)
+        patient_results = Patient.objects.filter(patient_filters).order_by('first_name', 'last_name')[:10]
 
     today = timezone.now().date()
     today_appointments = Appointment.objects.filter(

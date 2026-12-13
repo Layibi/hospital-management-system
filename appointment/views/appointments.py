@@ -1,7 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -22,6 +22,7 @@ from users.models import User
 from lab.models import LabTestCatalog
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
 from website.models import AppointmentInquiry, ContactInquiry
+from patient.normalization import patient_name_search_filter, phone_search_key
 
 
 @login_required
@@ -58,10 +59,19 @@ def appointment_list(request):
     doctor_filter = request.GET.get('doctor', '')
     
     if search_query:
+        search_filters = (
+            patient_name_search_filter(
+                search_query,
+                first_name_field='patient__first_name',
+                last_name_field='patient__last_name',
+            )
+            | Q(patient__patient_id__icontains=search_query)
+        )
+        phone_key = phone_search_key(search_query)
+        if phone_key:
+            search_filters |= Q(patient__phone_normalized__icontains=phone_key)
         appointments = appointments.filter(
-            Q(patient__first_name__icontains=search_query) |
-            Q(patient__last_name__icontains=search_query) |
-            Q(patient__patient_id__icontains=search_query)
+            search_filters
         )
     
     if status_filter:
@@ -102,10 +112,17 @@ def book_appointment(request):
     if request.method == 'POST':
         print(f"POST data received: {request.POST}")
         form = AppointmentForm(request.POST, user=request.user)
-        
+        existing = form.get_existing_booking()
+        if existing:
+            messages.info(request, 'This appointment was already booked.')
+            return redirect('appointment_list')
+
         if form.is_valid():
             try:
                 appointment = form.save(commit=False)
+                if form.duplicate_submission:
+                    messages.info(request, 'This appointment was already booked.')
+                    return redirect('appointment_list')
                 appointment.status = Appointment.SCHEDULED
                 appointment.created_by = request.user
                 
@@ -152,6 +169,10 @@ def book_appointment(request):
                     
                     return redirect('appointment_list')
                 except ValidationError as e:
+                    existing = form.get_existing_booking()
+                    if existing:
+                        messages.info(request, 'This appointment was already booked.')
+                        return redirect('appointment_list')
                     print(f"Validation error while saving: {e}")
                     # If there's a validation error about doctor availability but this isn't an emergency,
                     # offer to make it an emergency appointment
@@ -167,6 +188,12 @@ def book_appointment(request):
                             'slot_form': TimeSlotForm()
                         })
                     messages.error(request, f"Validation error: {error_msg}")
+                except IntegrityError:
+                    existing = form.get_existing_booking()
+                    if existing:
+                        messages.info(request, 'This appointment was already booked.')
+                        return redirect('appointment_list')
+                    messages.error(request, 'The appointment could not be saved because a conflicting booking is being processed.')
             except ValidationError as e:
                 print(f"Validation error: {e}")
                 messages.error(request, f"Validation error: {str(e)}")
@@ -176,6 +203,10 @@ def book_appointment(request):
                 traceback.print_exc()
                 messages.error(request, f"Error scheduling appointment: {str(e)}")
         else:
+            existing = form.get_existing_booking()
+            if existing:
+                messages.info(request, 'This appointment was already booked.')
+                return redirect('appointment_list')
             print(f"Form errors: {form.errors}")
             for field, errors in form.errors.items():
                 for error in errors:

@@ -244,8 +244,9 @@
 				{% endif %}
 				<div class="row">
 					<div class="col-lg-6 col-md-12 col-12">
-						<form class="form" action="#" method="post" enctype="multipart/form-data">
+						<form class="form" action="#" method="post" enctype="multipart/form-data" data-disable-on-submit>
 							{% csrf_token %}
+							<input type="hidden" name="submission_key" value="{{ submission_key }}">
 							<div class="row">
 								<div class="col-lg-6 col-md-6 col-12">
 									<div class="form-group">
@@ -302,7 +303,7 @@
 								</div>
 								<div class="col-lg-12 col-md-12 col-12">
 									<div class="form-group">
-										<textarea name="message" placeholder="Write Your Message Here....." rows="5"></textarea>
+										<textarea name="message" placeholder="Write Your Message Here....." rows="5" required></textarea>
 									</div>
 								</div>
 							</div>
@@ -529,5 +530,6 @@
 			}
 		});
 		</script>
+        <script src="{% static 'js/patient-duplicate-check.js' %}?v=1"></script>
     </body>
 </html>

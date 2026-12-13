@@ -58,5 +58,6 @@ urlpatterns = [
 
     # AJAX search endpoints
     path('api/patients/search/', views.patient_search_api, name='patient_search_api'),
+    path('api/patients/possible-duplicates/', views.patient_duplicate_check_api, name='patient_duplicate_check_api'),
     path('api/beds/search/', views.bed_search_api, name='bed_search_api'),
 ] 

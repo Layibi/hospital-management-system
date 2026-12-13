@@ -133,9 +133,6 @@
         <section class="front-desk-panel" aria-labelledby="patient-lookup-heading">
             <div class="front-desk-section-header">
                 <h2 id="patient-lookup-heading">Find or register a patient</h2>
-                <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
-                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Walk-in
-                </button>
             </div>
             <form method="get" class="row g-2 mb-3" role="search" data-live-filter data-live-ajax data-live-results="#front-desk-patient-results">
                 {% if selected_patient %}
@@ -161,7 +158,9 @@
                     <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div>
                             <div class="patient-result-name">{{ patient.full_name }}</div>
-                            <div class="small text-muted">{{ patient.patient_id }}{% if patient.phone %} · {{ patient.phone }}{% endif %}</div>
+                            <div class="small text-muted">
+                                {{ patient.patient_id }} · {{ patient.phone }} · DOB {{ patient.date_of_birth|date:"M d, Y" }}
+                            </div>
                         </div>
                         <a class="btn btn-sm btn-outline-primary"
                            href="{% url 'receptionist_dashboard' %}?patient_search={{ patient_search|urlencode }}&patient_id={{ patient.pk }}#appointment-booking">
@@ -171,9 +170,12 @@
                 {% empty %}
                     <div class="front-desk-empty">
                         <strong>No matching patient found.</strong>
-                        <div class="small mt-1">Use Walk-in to add this patient, then continue to appointment booking.</div>
+                        <div class="small mt-1">Register a new profile only after checking that no existing patient matches.</div>
                     </div>
                 {% endfor %}
+                <button class="btn btn-primary btn-sm mt-3" type="button" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
+                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register walk-in patient
+                </button>
             {% else %}
                 <div class="front-desk-empty">
                     Search by name, phone, or patient ID to select an existing patient.
@@ -196,9 +198,10 @@
                 <a class="btn btn-sm btn-outline-primary" href="{% url 'appointment_list' %}">Manage appointments</a>
             </div>
             {% if selected_patient %}
-                <form method="post" class="front-desk-form">
+                <form method="post" class="front-desk-form" data-disable-on-submit>
                     {% csrf_token %}
                     <input type="hidden" name="front_desk_action" value="book_appointment">
+                    {{ appointment_form.booking_key }}
                     {{ appointment_form.patient }}
                     {% if appointment_form.non_field_errors %}
                         <div class="alert alert-danger">{{ appointment_form.non_field_errors }}</div>
@@ -274,9 +277,15 @@
 <div class="modal fade" id="registerPatientModal" tabindex="-1" aria-labelledby="registerPatientModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <form method="post" enctype="multipart/form-data" class="register-patient-modal-form">
+            <form method="post" enctype="multipart/form-data" class="register-patient-modal-form"
+                  data-disable-on-submit data-patient-duplicate-check
+                  data-duplicate-check-url="{% url 'patient_duplicate_check_api' %}"
+                  data-existing-patient-mode="front-desk"
+                  data-existing-patient-url="{% url 'receptionist_dashboard' %}">
                 {% csrf_token %}
                 <input type="hidden" name="front_desk_action" value="register_patient">
+                {{ registration_form.registration_key }}
+                {{ registration_form.confirm_possible_duplicate }}
                 <div class="modal-header">
                     <div>
                         <h2 class="modal-title fs-5" id="registerPatientModalLabel">Register walk-in patient</h2>
@@ -288,6 +297,20 @@
                     {% if registration_form.non_field_errors %}
                         <div class="alert alert-danger">{{ registration_form.non_field_errors }}</div>
                     {% endif %}
+                    <div id="walk-in-duplicate-warning" class="alert alert-warning"
+                         data-patient-duplicate-warning role="status" aria-live="polite"
+                         {% if not registration_form.possible_duplicates %}hidden{% endif %}>
+                        {% if registration_form.possible_duplicates %}
+                            <strong>Possible existing patient</strong>
+                            {% for patient in registration_form.possible_duplicates %}
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                                    <span>{{ patient.patient_id }} · {{ patient.full_name }} · {{ patient.phone }} · DOB {{ patient.date_of_birth|date:"M d, Y" }}</span>
+                                    <button class="btn btn-sm btn-outline-primary" type="button" data-select-existing-id="{{ patient.pk }}">Select Existing Patient</button>
+                                </div>
+                            {% endfor %}
+                            <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-confirm-possible-duplicate>Register as a new patient</button>
+                        {% endif %}
+                    </div>
                     <div class="patient-registration-form-grid">
                         <div>{{ registration_form.first_name|as_crispy_field }}</div>
                         <div>{{ registration_form.last_name|as_crispy_field }}</div>

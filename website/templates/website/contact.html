@@ -270,8 +270,9 @@
 								{% endif %}
 								
 								<!-- Form -->
-								<form class="form" method="post" action="{% url 'website:contact' %}">
+								<form class="form" method="post" action="{% url 'website:contact' %}" data-disable-on-submit>
 									{% csrf_token %}
+									<input type="hidden" name="submission_key" value="{{ submission_key }}">
 									<div class="row">
 										<div class="col-lg-6">
 											<div class="form-group">
@@ -488,5 +489,6 @@
 		<script src="{% static 'js/bootstrap.min.js' %}"></script>
 		<!-- Main JS -->
         <script src="{% static 'js/main.js' %}"></script>
+        <script src="{% static 'js/patient-duplicate-check.js' %}?v=1"></script>
     </body>
 </html>

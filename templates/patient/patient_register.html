@@ -48,9 +48,29 @@
 
     <div class="card shadow">
         <div class="card-body">
-            <form method="post" enctype="multipart/form-data" class="patient-registration-form">
+            <form method="post" enctype="multipart/form-data" class="patient-registration-form"
+                  data-disable-on-submit data-patient-duplicate-check
+                  data-duplicate-check-url="{% url 'patient_duplicate_check_api' %}"
+                  data-existing-patient-mode="detail"
+                  data-existing-patient-url="{% url 'patient_detail' 0 %}">
                 {% csrf_token %}
                 <input type="hidden" name="cropped_data" id="cropped_data">
+                {{ form.registration_key }}
+                {{ form.confirm_possible_duplicate }}
+                <div id="patient-duplicate-warning" class="alert alert-warning"
+                     data-patient-duplicate-warning role="status" aria-live="polite"
+                     {% if not form.possible_duplicates %}hidden{% endif %}>
+                    {% if form.possible_duplicates %}
+                        <strong>Possible existing patient</strong>
+                        {% for patient in form.possible_duplicates %}
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                                <span>{{ patient.patient_id }} · {{ patient.full_name }} · {{ patient.phone }} · DOB {{ patient.date_of_birth|date:"M d, Y" }}</span>
+                                <button class="btn btn-sm btn-outline-primary" type="button" data-select-existing-id="{{ patient.pk }}">Select Existing Patient</button>
+                            </div>
+                        {% endfor %}
+                        <button class="btn btn-sm btn-outline-secondary mt-2" type="button" data-confirm-possible-duplicate>Register as a new patient</button>
+                    {% endif %}
+                </div>
 
                 <div class="row">
                     <!-- Personal Information -->

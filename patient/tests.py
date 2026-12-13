@@ -1,12 +1,27 @@
 from datetime import date
+import unittest
 from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
 
 from patient.models import Bed, Nurse, Patient, PatientAdmission, Room
+from patient.normalization import normalize_name, normalize_phone, phone_search_key
 from patient.selectors import find_available_nurse
 from users.models import User
+
+
+class PatientNormalizationTests(unittest.TestCase):
+    def test_phone_normalization_handles_local_and_international_formats(self):
+        self.assertEqual(normalize_phone('0779 316-478'), '256779316478')
+        self.assertEqual(normalize_phone('+256 (779) 316 478'), '256779316478')
+
+    def test_phone_search_key_preserves_partial_country_prefixes(self):
+        self.assertEqual(phone_search_key('256779316478'), '779316478')
+        self.assertEqual(phone_search_key('2567'), '2567')
+
+    def test_name_normalization_collapses_spaces_and_case(self):
+        self.assertEqual(normalize_name('  Amina   NAKATO '), 'amina nakato')
 
 
 class AdmissionNurseAssignmentTests(TestCase):

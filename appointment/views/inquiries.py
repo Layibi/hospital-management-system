@@ -21,6 +21,7 @@ from patient.models import Patient
 from users.models import User
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
 from website.models import AppointmentInquiry, ContactInquiry
+from patient.normalization import phone_search_key
 
 
 @login_required
@@ -37,30 +38,35 @@ def inquiry_list(request):
             inquiry_type = 'all'
         status_filter = request.GET.get('status', '')
         search_query = request.GET.get('search', '')
+        phone_key = phone_search_key(search_query)
         
         # Get appointment inquiries
         appointment_inquiries = AppointmentInquiry.objects.all()
         if status_filter:
             appointment_inquiries = appointment_inquiries.filter(status=status_filter)
         if search_query:
-            appointment_inquiries = appointment_inquiries.filter(
+            appointment_search = (
                 Q(name__icontains=search_query) |
                 Q(email__icontains=search_query) |
-                Q(phone__icontains=search_query) |
                 Q(department__icontains=search_query)
             )
+            if phone_key:
+                appointment_search |= Q(phone_normalized__icontains=phone_key)
+            appointment_inquiries = appointment_inquiries.filter(appointment_search)
         
         # Get contact inquiries
         contact_inquiries = ContactInquiry.objects.all()
         if status_filter:
             contact_inquiries = contact_inquiries.filter(status=status_filter)
         if search_query:
-            contact_inquiries = contact_inquiries.filter(
+            contact_search = (
                 Q(name__icontains=search_query) |
                 Q(email__icontains=search_query) |
-                Q(phone__icontains=search_query) |
                 Q(subject__icontains=search_query)
             )
+            if phone_key:
+                contact_search |= Q(phone_normalized__icontains=phone_key)
+            contact_inquiries = contact_inquiries.filter(contact_search)
 
         if inquiry_type == 'appointment':
             contact_inquiries = ContactInquiry.objects.none()
