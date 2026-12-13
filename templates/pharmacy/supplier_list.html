@@ -41,7 +41,7 @@
                             </thead>
                             <tbody>
                                 {% for supplier in page_obj %}
-                                <tr>
+                                <tr data-typeahead-value="{{ supplier.name }}">
                                     <td>{{ supplier.id }}</td>
                                     <td>{{ supplier.name }}</td>
                                     <td>{{ supplier.country|default:"-" }}</td>

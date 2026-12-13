@@ -61,11 +61,13 @@
 
             <div class="mb-3">
                 <label for="test-search" class="form-label">Search tests</label>
-                <input id="test-search" type="search" class="form-control" placeholder="Filter by test or category">
+                <input id="test-search" type="search" class="form-control" placeholder="Filter by test or category"
+                       data-typeahead-local-results="#test-options [data-typeahead-value]">
             </div>
             <div id="test-options" class="border rounded p-3" style="max-height: 20rem; overflow-y: auto;">
                 {% for test in catalog %}
-                <label class="form-check lab-test-option py-2" data-test-search="{{ test.name|lower }} {{ test.get_category_display|lower }} {{ test.code|lower }}">
+                <label class="form-check lab-test-option py-2" data-typeahead-value="{{ test.name }}"
+                       data-test-search="{{ test.name|lower }} {{ test.get_category_display|lower }} {{ test.code|lower }}">
                     <input class="form-check-input" type="checkbox" name="test_ids" value="{{ test.id }}">
                     <span class="form-check-label">
                         <strong>{{ test.name }}</strong> · {{ test.get_category_display }} · {{ test.get_sample_type_display }}

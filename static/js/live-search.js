@@ -172,6 +172,12 @@
                 if (!updatedResults) {
                     throw new Error('Search response did not contain the results container.');
                 }
+                document.dispatchEvent(new CustomEvent('site-live-search:response', {
+                    detail: {
+                        form: form,
+                        document: parsed
+                    }
+                }));
 
                 const restoreFocus = focusDetails
                     && focusDetails.focused
@@ -292,6 +298,7 @@
             return;
         }
         input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
         input.focus();
         if (typeof input.setSelectionRange === 'function') {
             input.setSelectionRange(0, 0);

@@ -20,7 +20,7 @@
   <form method="get" class="mb-3">
     <div class="input-group" style="max-width: 420px;">
       <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, code, or category...">
-      <button class="btn btn-outline-secondary" type="submit"><i class="fas fa-search"></i></button>
+      <button class="btn btn-outline-secondary" type="submit">Search</button>
     </div>
   </form>
 
@@ -35,7 +35,7 @@
         </thead>
         <tbody>
           {% for it in items %}
-          <tr>
+          <tr data-typeahead-value="{{ it.name }}">
             <td>{{ it.name }}{% if it.is_disposable %} <span class="badge bg-light text-dark">disposable</span>{% endif %}</td>
             <td><code>{{ it.item_code }}</code></td>
             <td>{{ it.category.name }}</td>

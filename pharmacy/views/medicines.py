@@ -227,6 +227,7 @@ def edit_medicine(request, pk):
 def medicine_search_api(request):
     """API endpoint for medicine search with autocomplete suggestions"""
     query = request.GET.get('query', '').strip()
+    category_id = request.GET.get('category', '').strip()
     results = []
     
     if query:
@@ -237,7 +238,10 @@ def medicine_search_api(request):
             Q(generic_name__icontains=query)
         ).filter(
             Q(expiry_date__isnull=True) | Q(expiry_date__gt=timezone.now().date())
-        ).select_related('manufacturer', 'category').order_by('name', 'strength', 'dosage_form')[:20]
+        ).select_related('manufacturer', 'category')
+        if category_id.isdigit():
+            medicines = medicines.filter(category_id=category_id)
+        medicines = medicines.order_by('name', 'strength', 'dosage_form')[:20]
         
         # Format results
         for medicine in medicines:

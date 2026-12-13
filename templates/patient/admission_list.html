@@ -73,7 +73,7 @@
                 <div class="col-md-3 d-flex align-items-end">
                     <div class="d-grid gap-2 d-md-flex">
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-search"></i> Search
+                            Search
                         </button>
                         <a href="{% url 'admission_list' %}" class="btn btn-outline-secondary" data-live-search-reset>
                             <i class="bi bi-x-circle"></i> Reset
@@ -159,7 +159,7 @@
                     </thead>
                     <tbody>
                         {% for admission in admissions %}
-                        <tr class="{% if admission.is_critical %}table-danger{% endif %}">
+                        <tr data-typeahead-value="{{ admission.patient.full_name }}" class="{% if admission.is_critical %}table-danger{% endif %}">
                             <td>
                                 <div class="d-flex align-items-center">
                                     {% if admission.patient.profile_picture %}
@@ -230,7 +230,7 @@
             </div>
             <div class="mobile-record-list">
                 {% for admission in admissions %}
-                <article class="mobile-record-card">
+                <article class="mobile-record-card" data-typeahead-value="{{ admission.patient.full_name }}">
                     <div class="d-flex justify-content-between align-items-start gap-2">
                         <div class="record-primary">
                             {{ admission.patient.full_name }}

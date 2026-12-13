@@ -42,7 +42,7 @@
                             </thead>
                             <tbody>
                                 {% for sale in page_obj %}
-                                <tr>
+                                <tr data-typeahead-value="{% if sale.patient %}{{ sale.patient.get_full_name }}{% else %}{{ sale.customer_name|default:'Walk-in' }}{% endif %}">
                                     <td>{{ sale.id }}</td>
                                     <td>{{ sale.sale_date|date:"M d, Y" }}</td>
                                     <td>

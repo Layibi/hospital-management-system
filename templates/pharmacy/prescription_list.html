@@ -14,9 +14,7 @@
             <div class="d-flex gap-2">
                 <form method="get" class="d-flex">
                     <input type="text" name="search" class="form-control me-2" placeholder="Search..." value="{{ search_query }}">
-                    <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-search"></i>
-                    </button>
+                    <button type="submit" class="btn btn-primary">Search</button>
                 </form>
             </div>
         </div>
@@ -39,7 +37,7 @@
                 </thead>
                 <tbody>
                     {% for record in page_obj %}
-                    <tr>
+                    <tr data-typeahead-value="{{ record.patient.get_full_name }}">
                         <td>MR-{{ record.id }}</td>
                         <td>
                             <a href="{% url 'patient_detail' record.patient.id %}">

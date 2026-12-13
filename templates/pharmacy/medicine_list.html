@@ -4,35 +4,6 @@
 
 {% block title %}Medicine Inventory{% endblock %}
 
-{% block extra_css %}
-<style>
-    #search-suggestions {
-        max-height: 300px;
-        overflow-y: auto;
-        z-index: 1050;
-        width: 100%;
-        position: absolute;
-        box-shadow: 0 5px 10px rgba(0,0,0,.2);
-    }
-    
-    #search-suggestions .dropdown-item {
-        white-space: normal;
-        padding: 10px 15px;
-        border-bottom: 1px solid #eee;
-    }
-    
-    #search-suggestions .dropdown-item:hover {
-        background-color: #f8f9fa;
-        color: #212529;
-    }
-    
-    #search-suggestions .dropdown-item.active {
-        background-color: #0d6efd;
-        color: white;
-    }
-</style>
-{% endblock %}
-
 {% block content %}
 <div class="container-fluid py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -73,15 +44,10 @@
             <form method="get" class="row g-3" data-live-filter>
                 <div class="col-md-6">
                     <label for="search" class="form-label">Search</label>
-                    <div class="input-group">
-                        <input type="text" class="form-control" id="search" name="search"
-                               placeholder="Search by name or generic name..." value="{{ search_query }}"
-                               autocomplete="off" data-live-search-disabled>
-                        <button class="btn btn-outline-primary" type="submit">
-                            <i class="bi bi-search"></i>
-                        </button>
-                    </div>
-                    <div id="search-suggestions" class="dropdown-menu w-100" style="display: none;"></div>
+                    <input type="search" class="form-control" id="search" name="search"
+                           placeholder="Search by name or generic name..." value="{{ search_query }}"
+                           autocomplete="off" data-typeahead-url="{% url 'medicine_search_api' %}"
+                           data-typeahead-query-param="query">
                 </div>
                 <div class="col-md-4">
                     <label for="category" class="form-label">Category</label>
@@ -283,160 +249,3 @@
     </div>
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const searchInput = document.getElementById('search');
-        const suggestionsContainer = document.getElementById('search-suggestions');
-        let searchTimeout;
-        let currentFocus = -1;
-        
-        // Add event listener for input on search field
-        searchInput.addEventListener('input', function() {
-            const query = this.value.trim();
-            
-            // Clear previous timeout
-            clearTimeout(searchTimeout);
-            
-            // Reset current focus
-            currentFocus = -1;
-            
-            // Hide suggestions if query is empty
-            if (query.length < 1) {
-                suggestionsContainer.style.display = 'none';
-                return;
-            }
-            
-            // Set a timeout to avoid too many requests
-            searchTimeout = setTimeout(function() {
-                // Make AJAX request to search API
-                fetch(`/pharmacy/medicines/search/?query=${encodeURIComponent(query)}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        // Clear previous suggestions
-                        suggestionsContainer.innerHTML = '';
-                        
-                        // If no results, hide suggestions
-                        if (data.results.length === 0) {
-                            suggestionsContainer.style.display = 'none';
-                            return;
-                        }
-                        
-                        // Add each result to suggestions
-                        data.results.forEach(medicine => {
-                            const item = document.createElement('a');
-                            item.href = '#';
-                            item.className = 'dropdown-item';
-                            
-                            // Format suggestion with medicine details
-                            let itemText = `<strong>${medicine.name}</strong>`;
-                            if (medicine.generic_name) {
-                                itemText += ` (${medicine.generic_name})`;
-                            }
-                            if (medicine.strength) {
-                                itemText += ` - ${medicine.strength}`;
-                            }
-                            itemText += ` | ${medicine.category}`;
-                            
-                            item.innerHTML = itemText;
-                            
-                            // Add click event to select suggestion
-                            item.addEventListener('click', function(e) {
-                                e.preventDefault();
-                                searchInput.value = medicine.name;
-                                suggestionsContainer.style.display = 'none';
-                                
-                                // Submit the form
-                                searchInput.form.submit();
-                            });
-                            
-                            suggestionsContainer.appendChild(item);
-                        });
-                        
-                        // Show suggestions
-                        suggestionsContainer.style.display = 'block';
-                    })
-                    .catch(error => {
-                        console.error('Error fetching search suggestions:', error);
-                    });
-            }, 220);
-        });
-        
-        // Add keyboard navigation
-        searchInput.addEventListener('keydown', function(e) {
-            const items = suggestionsContainer.getElementsByTagName('a');
-            
-            if (!items.length) return;
-            
-            // Down arrow
-            if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                currentFocus++;
-                addActive(items);
-            } 
-            // Up arrow
-            else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                currentFocus--;
-                addActive(items);
-            } 
-            // Enter key
-            else if (e.key === 'Enter') {
-                e.preventDefault();
-                if (currentFocus > -1) {
-                    // Simulate click on active item
-                    if (items[currentFocus]) {
-                        items[currentFocus].click();
-                    }
-                }
-            } 
-            // Escape key
-            else if (e.key === 'Escape') {
-                suggestionsContainer.style.display = 'none';
-                currentFocus = -1;
-            }
-        });
-        
-        // Function to add active class to items
-        function addActive(items) {
-            // First remove active from any items
-            removeActive(items);
-            
-            // Adjust focus if out of bounds
-            if (currentFocus >= items.length) currentFocus = 0;
-            if (currentFocus < 0) currentFocus = items.length - 1;
-            
-            // Add active class
-            if (items[currentFocus]) {
-                items[currentFocus].classList.add('active');
-                // Scroll into view if needed
-                items[currentFocus].scrollIntoView({ block: 'nearest' });
-            }
-        }
-        
-        // Function to remove active class from items
-        function removeActive(items) {
-            for (let i = 0; i < items.length; i++) {
-                items[i].classList.remove('active');
-            }
-        }
-        
-        // Hide suggestions when clicking outside
-        document.addEventListener('click', function(e) {
-            if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
-                suggestionsContainer.style.display = 'none';
-                currentFocus = -1;
-            }
-        });
-        
-        // Show suggestions when focusing on search field if it has content
-        searchInput.addEventListener('focus', function() {
-            if (this.value.trim().length >= 2) {
-                // Trigger the input event to show suggestions
-                this.dispatchEvent(new Event('input'));
-            }
-        });
-    });
-</script>
-{% endblock %} 

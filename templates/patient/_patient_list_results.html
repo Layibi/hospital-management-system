@@ -26,7 +26,7 @@
                 </thead>
                 <tbody>
                     {% for patient in patients %}
-                    <tr>
+                    <tr data-typeahead-value="{{ patient.first_name }} {{ patient.last_name }}">
                         <td><strong>{{ patient.patient_id }}</strong></td>
                         <td>{{ patient.first_name }} {{ patient.last_name }}</td>
                         <td>{{ patient.age_display }}</td>
@@ -57,7 +57,7 @@
         </div>
         <div class="mobile-record-list">
             {% for patient in patients %}
-            <article class="mobile-record-card">
+            <article class="mobile-record-card" data-typeahead-value="{{ patient.first_name }} {{ patient.last_name }}">
                 <div class="record-primary">
                     {{ patient.first_name }} {{ patient.last_name }}
                     <div class="record-meta">{{ patient.patient_id }} · {{ patient.age_display }} · {{ patient.gender }}</div>

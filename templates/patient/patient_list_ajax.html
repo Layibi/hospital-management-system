@@ -22,19 +22,20 @@
     <!-- AJAX Search -->
     <div class="card mb-4 shadow-sm">
         <div class="card-header bg-light">
-            <h5 class="mb-0">🔍 Search Patients</h5>
+            <h5 class="mb-0">Search Patients</h5>
         </div>
         <div class="card-body">
             <div class="search-container">
                 <div class="row g-3 align-items-end">
-                    <div class="col-md-10">
+                    <div class="col-md-10 site-typeahead">
                         <label for="patient-search-input" class="form-label">Search by name, ID, or phone number</label>
                         <input type="text" 
                                class="form-control" 
                                id="patient-search-input" 
                                placeholder="Start typing to search patients..." 
-                               autocomplete="off">
-                        <div id="patient-suggestions" class="suggestions-dropdown list-group" style="display: none;"></div>
+                               autocomplete="off" aria-autocomplete="list"
+                               aria-controls="patient-suggestions" aria-expanded="false">
+                        <div id="patient-suggestions" class="site-typeahead-menu" role="listbox" style="display: none;"></div>
                     </div>
                     <div class="col-md-2">
                         <button type="button" id="clear-search" class="btn btn-outline-secondary w-100">
@@ -230,11 +231,11 @@ $(document).ready(function() {
                 var id = parts[0];
                 var details = parts[1] || patient.text;
                 
-                var item = $('<button type="button" class="list-group-item list-group-item-action patient-suggestion"></button>');
+                var item = $('<button type="button" class="site-typeahead-option patient-suggestion" role="option" aria-selected="false"></button>');
                 item.attr('data-patient-id', patient.id);
-                item.attr('data-patient-text', patient.text);
-                item.html('<strong>' + id + '</strong> - ' + details.split('(')[0].trim() + 
-                         '<span class="patient-details">' + (details.includes('(') ? '(' + details.split('(')[1] : '') + '</span>');
+                item.attr('data-patient-text', patient.name);
+                item.text(id + ' - ' + details.split('(')[0].trim() +
+                         (details.includes('(') ? ' (' + details.split('(')[1] : ''));
                 suggestions.append(item);
             });
             suggestions.show();

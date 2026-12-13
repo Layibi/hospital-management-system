@@ -56,7 +56,7 @@
                                         <div class="col-md-3 d-flex align-items-end">
                                             <div class="d-grid gap-2 d-md-flex">
                                                 <button type="submit" class="btn btn-primary">
-                                                    <i class="bi bi-search"></i> Search
+                                                    Search
                                                 </button>
                                                 <a href="{% url 'admission_request_list' %}" class="btn btn-outline-secondary" data-live-search-reset>
                                                     <i class="bi bi-x-circle"></i> Reset
@@ -121,7 +121,7 @@
                             </thead>
                             <tbody>
                                 {% for request in admission_requests %}
-                                <tr>
+                                <tr data-typeahead-value="{{ request.patient.full_name }}">
                                     <td>
                                         <strong>#{{ request.id }}</strong>
                                     </td>

@@ -47,7 +47,7 @@
                             </thead>
                             <tbody>
                                 {% for purchase in page_obj %}
-                                <tr>
+                                <tr data-typeahead-value="{{ purchase.supplier.name }}">
                                     <td>{{ purchase.id }}</td>
                                     <td>{{ purchase.purchase_date|date:"M d, Y" }}</td>
                                     <td>{{ purchase.supplier.name }}</td>

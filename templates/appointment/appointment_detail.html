@@ -118,11 +118,13 @@
                                 <form method="post" action="{% url 'lab:request_order' appointment.id %}" class="mt-3">
                                     {% csrf_token %}
                                     <label for="lab-test-search" class="form-label">Search tests</label>
-                                    <input id="lab-test-search" type="search" class="form-control mb-2" placeholder="Search by test name or category">
+                                    <input id="lab-test-search" type="search" class="form-control mb-2" placeholder="Search by test name or category"
+                                           data-typeahead-local-results="#lab-tests option">
                                     <label for="lab-tests" class="form-label">Select one or more tests</label>
                                     <select id="lab-tests" name="test_ids" class="form-select" multiple required size="6">
                                         {% for test in lab_catalog %}
-                                        <option value="{{ test.id }}" data-search="{{ test.name|lower }} {{ test.get_category_display|lower }}">{{ test.name }} ({{ test.get_category_display }}) — UGX {{ test.price|floatformat:0|intcomma }}</option>
+                                        <option value="{{ test.id }}" data-typeahead-value="{{ test.name }}"
+                                                data-search="{{ test.name|lower }} {{ test.get_category_display|lower }}">{{ test.name }} ({{ test.get_category_display }}) — UGX {{ test.price|floatformat:0|intcomma }}</option>
                                         {% endfor %}
                                     </select>
                                     <div class="form-text">Hold Ctrl (Windows) or Command (Mac) to select multiple tests.</div>

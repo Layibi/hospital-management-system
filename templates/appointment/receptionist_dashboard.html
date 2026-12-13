@@ -155,7 +155,7 @@
             <div id="front-desk-patient-results">
             {% if patient_search %}
                 {% for patient in patient_results %}
-                    <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2" data-typeahead-value="{{ patient.full_name }}">
                         <div>
                             <div class="patient-result-name">{{ patient.full_name }}</div>
                             <div class="small text-muted">

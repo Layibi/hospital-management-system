@@ -31,7 +31,7 @@
                     </thead>
                     <tbody>
                         {% for manufacturer in page_obj %}
-                        <tr>
+                        <tr data-typeahead-value="{{ manufacturer.name }}">
                             <td>{{ manufacturer.name }}</td>
                             <td>{{ manufacturer.country|default:"-" }}</td>
                             <td>{% if manufacturer.website %}<a href="{{ manufacturer.website }}" target="_blank" rel="noopener noreferrer">{{ manufacturer.website }}</a>{% else %}-{% endif %}</td>

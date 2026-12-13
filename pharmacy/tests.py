@@ -65,6 +65,32 @@ class ClinicalPrescriptionLineTests(TestCase):
             strength='500 mg',
         )
 
+    def test_medicine_search_api_respects_selected_category(self):
+        other_category = Category.objects.create(name='Syrups', type=Category.MEDICINE)
+        MedicineItem.objects.create(
+            name='Example Syrup',
+            generic_name='Example ingredient',
+            category=other_category,
+            supplier=self.medicine.supplier,
+            purchase_price='500.00',
+            selling_price='800.00',
+            stock_quantity=12,
+            dosage_form='Syrup',
+            strength='250 mg',
+        )
+        self.client.force_login(self.doctor)
+
+        response = self.client.get(reverse('medicine_search_api'), {
+            'query': 'Example',
+            'category': self.medicine.category_id,
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [result['name'] for result in response.json()['results']],
+            ['Example Medicine'],
+        )
+
     def test_api_keeps_inventory_custom_and_unavailable_form_lines_distinct(self):
         self.client.force_login(self.doctor)
 

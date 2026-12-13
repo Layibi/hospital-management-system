@@ -5,31 +5,6 @@
 
 {% block extra_css %}
 <style>
-    #search-suggestions {
-        max-height: 300px;
-        overflow-y: auto;
-        z-index: 1050;
-        width: 100%;
-        position: absolute;
-        box-shadow: 0 5px 10px rgba(0,0,0,.2);
-    }
-    
-    #search-suggestions .dropdown-item {
-        white-space: normal;
-        padding: 10px 15px;
-        border-bottom: 1px solid #eee;
-    }
-    
-    #search-suggestions .dropdown-item:hover {
-        background-color: #f8f9fa;
-        color: #212529;
-    }
-    
-    #search-suggestions .dropdown-item.active {
-        background-color: #0d6efd;
-        color: white;
-    }
-    
     .medicine-card {
         transition: transform 0.2s;
         cursor: pointer;
@@ -65,14 +40,12 @@
                 </div>
                 <div class="card-body">
                     <!-- Search bar for medicines -->
-                    <div class="mb-4">
+                    <div class="mb-4 site-typeahead">
                         <div class="input-group">
                             <input type="text" id="medicine-search" class="form-control" placeholder="Search for medicine by name or generic name..." autocomplete="off">
-                            <button class="btn btn-primary" id="search-btn" type="button">
-                                <i class="bi bi-search"></i>
-                            </button>
+                            <button class="btn btn-primary" id="search-btn" type="button">Search</button>
                         </div>
-                        <div id="search-suggestions" class="dropdown-menu w-100" style="display: none;"></div>
+                        <div id="search-suggestions" class="site-typeahead-menu" role="listbox" style="display: none;"></div>
                     </div>
                     
                     <!-- Search results -->
@@ -372,7 +345,9 @@
                         data.results.forEach(medicine => {
                             const item = document.createElement('a');
                             item.href = '#';
-                            item.className = 'dropdown-item';
+                            item.className = 'site-typeahead-option';
+                            item.setAttribute('role', 'option');
+                            item.setAttribute('aria-selected', 'false');
                             item.textContent = [
                                 medicine.name,
                                 medicine.generic_name ? `(${medicine.generic_name})` : '',

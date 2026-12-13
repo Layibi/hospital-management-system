@@ -17,9 +17,10 @@
                 <h2>Recent Medical Records</h2>
                 <div class="d-flex">
                     <div class="input-group me-2">
-                        <input type="text" id="recordSearch" class="form-control" placeholder="Search records...">
+                        <input type="search" id="recordSearch" class="form-control" placeholder="Search records..."
+                               data-typeahead-local-results="#recordsTable tbody tr">
                         <button class="btn btn-outline-secondary" type="button" id="searchBtn">
-                            <i class="fas fa-search"></i>
+                            Search
                         </button>
                     </div>
                     <button class="btn btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false" aria-controls="filterCollapse">
@@ -42,7 +43,8 @@
                         </div>
                         <div class="col-md-4">
                             <label for="patientFilter" class="form-label">Patient</label>
-                            <input type="text" class="form-control" id="patientFilter" placeholder="Patient name">
+                            <input type="search" class="form-control" id="patientFilter" placeholder="Patient name"
+                                   data-typeahead-local-results="#recordsTable [data-typeahead-value]">
                         </div>
                         <div class="col-12 d-flex justify-content-end">
                             <button type="reset" class="btn btn-outline-secondary me-2">Reset</button>
@@ -79,7 +81,7 @@
                                                 </div>
                                             {% endif %}
                                             <div>
-                                                <div class="fw-semibold">{{ record.patient.full_name }}</div>
+                                                <div class="fw-semibold" data-typeahead-value="{{ record.patient.full_name }}">{{ record.patient.full_name }}</div>
                                                 <small class="text-muted">{{ record.patient.patient_id }}</small>
                                             </div>
                                         </div>

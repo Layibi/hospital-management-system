@@ -25,7 +25,8 @@
             <h5 class="mb-0">Filters</h5>
         </div>
         <div class="card-body">
-            <form method="get" class="row g-3 appointment-filters" data-live-filter>
+            <form method="get" class="row g-3 appointment-filters" data-live-filter
+                  data-live-ajax data-live-results="#appointment-results">
                 <div class="col-md-3">
                     <label for="search" class="form-label">Search</label>
                     <input type="text" class="form-control" id="search" name="search" 
@@ -72,6 +73,7 @@
     <!-- Appointments List -->
     <div class="card shadow">
         <div class="card-body">
+            <div id="appointment-results" aria-live="polite">
             {% if appointments %}
             <div class="table-responsive desktop-record-table">
             <table class="table table-hover appointments-table">
@@ -88,7 +90,7 @@
                     </thead>
                     <tbody>
                         {% for appointment in appointments %}
-                        <tr {% if appointment.date == today %}class="table-primary"{% endif %}>
+                        <tr data-typeahead-value="{{ appointment.patient.full_name }}" {% if appointment.date == today %}class="table-primary"{% endif %}>
                             <td class="appointment-time">{{ appointment.date|date:"M d, Y" }}</td>
                             <td class="appointment-time">{{ appointment.start_time|time:"H:i" }} - {{ appointment.end_time|time:"H:i" }}</td>
                             <td>{{ appointment.patient.full_name }}</td>
@@ -129,7 +131,7 @@
             </div>
             <div class="mobile-record-list">
                 {% for appointment in appointments %}
-                <article class="mobile-record-card">
+                <article class="mobile-record-card" data-typeahead-value="{{ appointment.patient.full_name }}">
                     <div class="d-flex justify-content-between align-items-start gap-2">
                         <div class="record-primary">
                             {{ appointment.patient.full_name }}
@@ -175,6 +177,7 @@
                 <a href="{% url 'appointment_list' %}" class="btn btn-sm btn-outline-primary">Reset filters</a>
             </div>
             {% endif %}
+            </div>
         </div>
     </div>
 </div>
