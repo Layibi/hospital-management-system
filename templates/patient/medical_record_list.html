@@ -33,7 +33,7 @@
                                 </div>
                                 <div class="collapse" id="collapseFilters">
                                     <div class="card-body">
-                                        <form method="get" id="filter-form" data-live-filter>
+                                        <form method="get" id="filter-form" data-live-filter data-live-ajax data-live-results="#medical-record-results">
                                             <div class="row">
                                                 <div class="col-md-4 mb-3">
                                                     <label for="patient" class="form-label">Patient</label>
@@ -89,6 +89,7 @@
                         </div>
                     </div>
                     
+                    <div id="medical-record-results">
                     {% if records %}
                     <div class="table-responsive">
                         <table class="table align-items-center mb-0">
@@ -113,6 +114,7 @@
                                                 {% else %}
                                                 <div class="avatar avatar-sm me-3 bg-gradient-primary">{{ record.patient.get_initials }}</div>
                                                 {% endif %}
+                                                </div>
                                             </div>
                                             <div class="d-flex flex-column justify-content-center">
                                                 <h6 class="mb-0 text-sm">{{ record.patient.get_full_name }}</h6>

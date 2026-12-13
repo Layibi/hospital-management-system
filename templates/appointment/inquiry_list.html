@@ -70,7 +70,7 @@
     <div class="col-12">
         <!-- Search and Filter Form -->
         <div class="search-form">
-            <form method="get" class="row g-3" data-live-filter>
+            <form method="get" class="row g-3" data-live-filter data-live-ajax data-live-results="#inquiry-results">
                 <div class="col-md-4">
                     <label for="search" class="form-label">Search</label>
                     <input type="text" class="form-control" id="search" name="search" 
@@ -108,6 +108,7 @@
             </form>
         </div>
 
+        <div id="inquiry-results">
         <!-- Inquiry Tabs -->
         <ul class="nav nav-tabs inquiry-tabs" id="inquiryTabs" role="tablist">
             <li class="nav-item" role="presentation">
@@ -154,6 +155,7 @@
                                                         </div>
                                                         <div class="col-md-6">
                                                             <i class="fas fa-phone"></i> {{ inquiry.phone }}
+                                                        </div>
                                                         </div>
                                                     </div>
                                                     <div class="row text-muted small mb-2">

@@ -52,6 +52,20 @@
         gap: .75rem 1rem;
     }
     .front-desk-form-grid .full-width { grid-column: 1 / -1; }
+    .patient-registration-form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .5rem .75rem;
+    }
+    .patient-registration-form-grid > * { min-width: 0; }
+    .patient-registration-form-grid .full-width { grid-column: 1 / -1; }
+    .patient-registration-form-grid input,
+    .patient-registration-form-grid select,
+    .patient-registration-form-grid textarea { width: 100%; min-width: 0; max-width: 100%; }
+    .register-patient-modal-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; max-height: 100%; }
+    .register-patient-modal-form .modal-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; -webkit-overflow-scrolling: touch; }
+    .register-patient-modal-form .modal-header,
+    .register-patient-modal-form .modal-footer { flex-shrink: 0; }
     .front-desk-table th, .front-desk-table td { vertical-align: middle; white-space: nowrap; }
     .front-desk-table td.patient-cell { white-space: normal; min-width: 150px; }
     .front-desk-empty {
@@ -123,7 +137,10 @@
                     <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Walk-in
                 </button>
             </div>
-            <form method="get" class="row g-2 mb-3" role="search" data-live-filter>
+            <form method="get" class="row g-2 mb-3" role="search" data-live-filter data-live-ajax data-live-results="#front-desk-patient-results">
+                {% if selected_patient %}
+                    <input type="hidden" name="patient_id" value="{{ selected_patient.pk }}">
+                {% endif %}
                 <div class="col">
                     <label class="visually-hidden" for="patient-search">Search patients</label>
                     <input id="patient-search" class="form-control" type="search" name="patient_search"
@@ -132,13 +149,13 @@
                 <div class="col-auto">
                     <button class="btn btn-outline-primary" type="submit">Search</button>
                 </div>
-                {% if patient_search %}
-                    <div class="col-auto">
-                        <a class="btn btn-outline-secondary" href="{% url 'receptionist_dashboard' %}" data-live-search-reset>Reset</a>
-                    </div>
-                {% endif %}
+                <div class="col-auto">
+                    <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
+                </div>
+                <div class="small text-danger mt-2" data-live-search-status role="status" aria-live="polite"></div>
             </form>
 
+            <div id="front-desk-patient-results">
             {% if patient_search %}
                 {% for patient in patient_results %}
                     <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -170,6 +187,7 @@
                     <a class="alert-link float-end" href="{% url 'receptionist_dashboard' %}">Clear</a>
                 </div>
             {% endif %}
+            </div>
         </section>
 
         <section class="front-desk-panel" id="appointment-booking" aria-labelledby="appointment-booking-heading">
@@ -256,7 +274,7 @@
 <div class="modal fade" id="registerPatientModal" tabindex="-1" aria-labelledby="registerPatientModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <form method="post" enctype="multipart/form-data">
+            <form method="post" enctype="multipart/form-data" class="register-patient-modal-form">
                 {% csrf_token %}
                 <input type="hidden" name="front_desk_action" value="register_patient">
                 <div class="modal-header">
@@ -270,7 +288,25 @@
                     {% if registration_form.non_field_errors %}
                         <div class="alert alert-danger">{{ registration_form.non_field_errors }}</div>
                     {% endif %}
-                    {{ registration_form|crispy }}
+                    <div class="patient-registration-form-grid">
+                        <div>{{ registration_form.first_name|as_crispy_field }}</div>
+                        <div>{{ registration_form.last_name|as_crispy_field }}</div>
+                        <div>{{ registration_form.gender|as_crispy_field }}</div>
+                        <div>
+                            {{ registration_form.date_of_birth|as_crispy_field }}
+                            <div class="form-text">mm/dd/yyyy</div>
+                        </div>
+                        <div>{{ registration_form.blood_group|as_crispy_field }}</div>
+                        <div>{{ registration_form.profile_picture|as_crispy_field }}</div>
+                        <div>{{ registration_form.phone|as_crispy_field }}</div>
+                        <div>{{ registration_form.email|as_crispy_field }}</div>
+                        <div class="full-width">{{ registration_form.address|as_crispy_field }}</div>
+                        <div>{{ registration_form.emergency_contact_name|as_crispy_field }}</div>
+                        <div>{{ registration_form.emergency_contact_relation|as_crispy_field }}</div>
+                        <div>{{ registration_form.emergency_contact_phone|as_crispy_field }}</div>
+                        <div>{{ registration_form.allergies|as_crispy_field }}</div>
+                        <div>{{ registration_form.medical_conditions|as_crispy_field }}</div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>

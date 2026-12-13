@@ -12,7 +12,7 @@
                 <div class="card-header">
                     <h4 class="card-title">Sales</h4>
                     <div class="d-flex align-items-center">
-                        <form class="me-2" method="get">
+                        <form class="me-2" method="get" data-live-ajax data-live-results="#sale-results">
                             <div class="input-group">
                                 <input type="text" name="search" class="form-control" placeholder="Search by customer" value="{{ search_query }}">
                                 <input type="date" name="date" class="form-control" value="{{ date_filter|default:'' }}">
@@ -25,6 +25,7 @@
                     </div>
                 </div>
                 <div class="card-body">
+                    <div id="sale-results">
                     {% if page_obj %}
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover">
@@ -130,6 +131,7 @@
                         <p class="mb-0">No sales found.</p>
                     </div>
                     {% endif %}
+                    </div>
                 </div>
             </div>
         </div>
@@ -140,19 +142,22 @@
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Print receipt functionality
-        document.querySelectorAll('.print-receipt').forEach(function(button) {
-            button.addEventListener('click', function() {
-                const saleId = this.dataset.id;
-                // Open a new window with the receipt
-                const receiptUrl = `{% url 'sale_detail' 0 %}`.replace('0', saleId) + '?print=true';
-                const receiptWindow = window.open(receiptUrl, '_blank', 'width=800,height=600');
-                
-                // Print automatically when the receipt loads
+        document.addEventListener('click', function(event) {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+            const button = event.target.closest('.print-receipt');
+            if (!button) {
+                return;
+            }
+            const saleId = button.dataset.id;
+            const receiptUrl = `{% url 'sale_detail' 0 %}`.replace('0', saleId) + '?print=true';
+            const receiptWindow = window.open(receiptUrl, '_blank', 'width=800,height=600');
+            if (receiptWindow) {
                 receiptWindow.addEventListener('load', function() {
                     receiptWindow.print();
                 });
-            });
+            }
         });
     });
 </script>
