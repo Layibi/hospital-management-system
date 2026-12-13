@@ -24,7 +24,6 @@
                 <div class="row g-3 align-items-end">
                     <div class="{% if request.user.is_receptionist %}col-md-6{% else %}col-md-10{% endif %}">
                         <label for="search" class="form-label">Search by name, ID, or phone number</label>
-                        <div class="input-group">
                         <input type="search"
                                class="form-control" 
                                id="search" 
@@ -32,8 +31,6 @@
                                value="{{ search_query }}" 
                                placeholder="Search by name, ID, or phone number"
                                autocomplete="off">
-                            <button type="button" class="btn btn-outline-secondary" data-live-search-clear aria-label="Clear patient search">Clear</button>
-                        </div>
                     </div>
                     <div class="col-md-2">
                         <button type="submit" class="btn btn-primary w-100">

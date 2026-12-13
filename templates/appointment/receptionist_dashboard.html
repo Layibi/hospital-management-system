@@ -241,9 +241,9 @@
                     <tbody>
                         {% for appointment in today_appointments %}
                             <tr>
-                                <td>{{ appointment.start_time|time:"g:i A" }}</td>
+                                <td>{{ appointment.start_time|time:"g:i A"|default:"Time TBD" }}</td>
                                 <td class="patient-cell">{{ appointment.patient.full_name }}<div class="small text-muted">{{ appointment.patient.patient_id }}</div></td>
-                                <td>{{ appointment.doctor.get_full_name|doctor_name }}</td>
+                                <td>{% if appointment.doctor %}{{ appointment.doctor.get_full_name|doctor_name }}{% else %}Unassigned{% endif %}</td>
                                 <td><span class="badge {% if appointment.status == 'CANCELLED' %}bg-danger{% elif appointment.status == 'COMPLETED' %}bg-primary{% elif appointment.status == 'SCHEDULED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ appointment.get_status_display }}</span></td>
                                 <td><a class="btn btn-sm btn-outline-primary" href="{% url 'appointment_detail' appointment.pk %}">View</a></td>
                             </tr>
@@ -258,10 +258,10 @@
                             <div class="patient-result-name">{{ appointment.patient.full_name }}</div>
                             <span class="badge {% if appointment.status == 'CANCELLED' %}bg-danger{% elif appointment.status == 'COMPLETED' %}bg-primary{% elif appointment.status == 'SCHEDULED' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ appointment.get_status_display }}</span>
                         </div>
-                        <div class="small text-muted mt-1">{{ appointment.start_time|time:"g:i A" }} · {{ appointment.patient.patient_id }}</div>
+                        <div class="small text-muted mt-1">{{ appointment.start_time|time:"g:i A"|default:"Time TBD" }} · {{ appointment.patient.patient_id }}</div>
                         <details class="mt-2">
                             <summary class="small text-primary">Appointment details</summary>
-                            <div class="small mt-2">Doctor: {{ appointment.doctor.get_full_name|doctor_name }}</div>
+                            <div class="small mt-2">Doctor: {% if appointment.doctor %}{{ appointment.doctor.get_full_name|doctor_name }}{% else %}Unassigned{% endif %}</div>
                             <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'appointment_detail' appointment.pk %}">Open appointment</a>
                         </details>
                     </article>

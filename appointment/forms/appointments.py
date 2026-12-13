@@ -30,6 +30,7 @@ class AppointmentForm(forms.ModelForm):
     doctor = forms.ModelChoiceField(
         queryset=User.objects.filter(role=User.DOCTOR),
         required=True,
+        empty_label="Select a doctor",
         widget=forms.Select(attrs={'class': 'form-control', 'id': 'doctor-select'})
     )
     patient = forms.ModelChoiceField(
@@ -39,7 +40,6 @@ class AppointmentForm(forms.ModelForm):
     )
     date = forms.DateField(
         widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control', 'id': 'date-select'}),
-        initial=timezone.now().date()
     )
     is_emergency = forms.BooleanField(
         required=False,
@@ -63,6 +63,7 @@ class AppointmentForm(forms.ModelForm):
     
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
+        self.allow_unscheduled = kwargs.pop('allow_unscheduled', False)
         super().__init__(*args, **kwargs)
         booking_key = self.instance.booking_key
         if self.is_bound:
@@ -77,6 +78,15 @@ class AppointmentForm(forms.ModelForm):
         self.duplicate_submission = False
         if not self.is_bound:
             self.initial.setdefault('booking_key', booking_key)
+            if not self.allow_unscheduled and not self.instance.pk:
+                self.initial.setdefault('date', timezone.now().date())
+
+        if self.allow_unscheduled:
+            self.fields['doctor'].empty_label = 'Select a doctor or leave unassigned'
+            for field_name in ('doctor', 'date', 'start_time', 'end_time', 'appointment_type'):
+                self.fields[field_name].required = False
+            self.fields['start_time'].widget.attrs.pop('readonly', None)
+            self.fields['end_time'].widget.attrs.pop('readonly', None)
         
         print(f"AppointmentForm initialized with user: {self.user}")
         
@@ -167,28 +177,30 @@ class AppointmentForm(forms.ModelForm):
         if is_emergency and appointment_type != Appointment.EMERGENCY:
             print(f"Setting appointment type to EMERGENCY due to is_emergency flag")
             cleaned_data['appointment_type'] = Appointment.EMERGENCY
+        elif not appointment_type:
+            cleaned_data['appointment_type'] = Appointment.REGULAR
         
-        # Final validation - make this more lenient
-        missing_fields = []
-        for field in ['patient', 'doctor', 'date', 'appointment_type', 'reason']:
-            if field not in cleaned_data or not cleaned_data.get(field):
-                missing_fields.append(field)
-                print(f"Missing required field after cleaning: {field}")
-                self.add_error(field, f"This field is required")
-        
-        # Handle time fields separately - be more permissive
-        if ('start_time' not in cleaned_data or not cleaned_data.get('start_time')) and \
-           ('end_time' not in cleaned_data or not cleaned_data.get('end_time')):
-            # If both start and end time are missing, we need one of them
-            if not self.data.get('time_slot'):
+        if not self.allow_unscheduled:
+            missing_fields = []
+            for field in ['patient', 'doctor', 'date', 'appointment_type', 'reason']:
+                if field not in cleaned_data or not cleaned_data.get(field):
+                    missing_fields.append(field)
+                    print(f"Missing required field after cleaning: {field}")
+                    self.add_error(field, "This field is required")
+
+            if (
+                not cleaned_data.get('start_time')
+                and not cleaned_data.get('end_time')
+                and not self.data.get('time_slot')
+            ):
                 print("Missing both time fields and no time_slot provided")
                 self.add_error('start_time', "Please select a time slot")
                 missing_fields.append('time')
-        
-        if missing_fields:
-            print(f"Form has missing fields: {missing_fields}")
-        else:
-            print(f"All required fields present in cleaned data")
+
+            if missing_fields:
+                print(f"Form has missing fields: {missing_fields}")
+            else:
+                print("All required fields present in cleaned data")
         
         print(f"Cleaned data: {cleaned_data}")
         return cleaned_data
@@ -196,6 +208,24 @@ class AppointmentForm(forms.ModelForm):
 
 class AppointmentStatusForm(forms.Form):
     """Form for updating appointment status"""
+    doctor = forms.ModelChoiceField(
+        queryset=User.objects.filter(role=User.DOCTOR),
+        required=False,
+        empty_label="Unassigned",
+        widget=forms.Select(attrs={'class': 'form-control'}),
+    )
+    date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+    )
+    start_time = forms.TimeField(
+        required=False,
+        widget=forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+    )
+    end_time = forms.TimeField(
+        required=False,
+        widget=forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}),
+    )
     status = forms.ChoiceField(
         choices=Appointment.STATUS_CHOICES,
         widget=forms.Select(attrs={'class': 'form-control'})
@@ -204,3 +234,21 @@ class AppointmentStatusForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 3})
     )
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+        self.fields['doctor'].label = 'Assigned doctor'
+        if self.user and self.user.is_doctor:
+            self.fields['doctor'].queryset = User.objects.filter(pk=self.user.pk)
+            self.initial.setdefault('doctor', self.user)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.user and self.user.is_doctor:
+            cleaned_data['doctor'] = self.user
+        start_time = cleaned_data.get('start_time')
+        end_time = cleaned_data.get('end_time')
+        if start_time and end_time and start_time >= end_time:
+            raise forms.ValidationError('Start time must be before end time.')
+        return cleaned_data

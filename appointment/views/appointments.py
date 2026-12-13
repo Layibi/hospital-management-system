@@ -516,11 +516,11 @@ def appointment_detail(request, pk):
     
     # Strict role-based permission checks
     user = request.user
-    if user.is_doctor and user != appointment.doctor:
+    if user.is_doctor and appointment.doctor_id not in (None, user.pk):
         messages.error(request, "You can only view your own appointments")
         return redirect('appointment_list')
     elif user.is_nurse and not (
-        appointment.date >= timezone.now().date() and 
+        appointment.date and appointment.date >= timezone.now().date() and
         appointment.status in [Appointment.SCHEDULED, Appointment.CONFIRMED]
     ):
         messages.error(request, "You can only view current and future active appointments")
@@ -528,19 +528,29 @@ def appointment_detail(request, pk):
     elif user.is_pharmacist and appointment.status != Appointment.COMPLETED:
         messages.error(request, "You can only view completed appointments")
         return redirect('appointment_list')
-    elif not (user.is_admin or user.is_receptionist or user == appointment.doctor or 
-             user.is_nurse or user.is_pharmacist):
+    elif not (
+        user.is_admin or user.is_receptionist
+        or (user.is_doctor and appointment.doctor_id in (None, user.pk))
+        or user.is_nurse or user.is_pharmacist
+    ):
         messages.error(request, "You don't have permission to view this appointment")
         return redirect('dashboard')
     
     # Form for updating appointment status - only show to authorized roles
-    show_status_form = user.is_admin or user.is_receptionist or user == appointment.doctor
+    show_status_form = (
+        user.is_admin or user.is_receptionist
+        or (user.is_doctor and appointment.doctor_id in (None, user.pk))
+    )
     status_form = None
     if show_status_form:
         status_form = AppointmentStatusForm(initial={
             'status': appointment.status,
-            'notes': ''  # Empty initial notes so old notes aren't resubmitted
-        })
+            'doctor': appointment.doctor or (user if user.is_doctor else None),
+            'date': appointment.date,
+            'start_time': appointment.start_time,
+            'end_time': appointment.end_time,
+            'notes': '',
+        }, user=user)
     
     context = {
         'appointment': appointment,
@@ -550,8 +560,10 @@ def appointment_detail(request, pk):
         'lab_orders': appointment.lab_orders.select_related('patient', 'ordered_by')
         .prefetch_related('items__test', 'items__result').all(),
         'lab_catalog': LabTestCatalog.objects.all(),
-        'doctor_specialization_display': appointment.doctor.specialization.replace('_', ' ').title()
-        if appointment.doctor.specialization else '—',
+        'doctor_specialization_display': (
+            appointment.doctor.specialization.replace('_', ' ').title()
+            if appointment.doctor and appointment.doctor.specialization else '—'
+        ),
     }
     
     return render(request, 'appointment/appointment_detail.html', context)
@@ -564,14 +576,22 @@ def update_appointment_status(request, pk):
     
     # Check if user has permission to update this appointment
     user = request.user
-    if not (user.is_admin or user.is_receptionist or user == appointment.doctor):
+    if not (
+        user.is_admin or user.is_receptionist
+        or (user.is_doctor and appointment.doctor_id in (None, user.pk))
+    ):
         messages.error(request, "You don't have permission to update this appointment")
         return redirect('appointment_detail', pk=appointment.id)
     
     if request.method == 'POST':
-        form = AppointmentStatusForm(request.POST)
+        form = AppointmentStatusForm(request.POST, user=user)
         if form.is_valid():
             appointment.status = form.cleaned_data['status']
+            if 'doctor' in request.POST:
+                appointment.doctor = form.cleaned_data['doctor']
+            for field_name in ('date', 'start_time', 'end_time'):
+                if form.cleaned_data[field_name] is not None:
+                    setattr(appointment, field_name, form.cleaned_data[field_name])
             
             # Update notes if provided
             if form.cleaned_data['notes']:
@@ -580,8 +600,14 @@ def update_appointment_status(request, pk):
                 else:
                     appointment.notes = f"[{timezone.now().strftime('%Y-%m-%d %H:%M')}] {form.cleaned_data['notes']}"
             
-            appointment.save()
-            messages.success(request, 'Appointment status updated successfully')
+            try:
+                appointment.save()
+            except ValidationError as error:
+                messages.error(request, f'Appointment could not be updated: {error}')
+            else:
+                messages.success(request, 'Appointment status updated successfully')
+        else:
+            messages.error(request, 'Please correct the appointment update details.')
     
     return redirect('appointment_detail', pk=appointment.id)
 

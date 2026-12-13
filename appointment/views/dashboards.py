@@ -56,6 +56,10 @@ def doctor_dashboard(request):
         doctor=request.user,
         date__gt=today
     ).order_by('date', 'start_time')[:10]
+    appointments_needing_followup = Appointment.objects.filter(
+        Q(doctor__isnull=True) | Q(doctor=request.user, date__isnull=True),
+        status__in=[Appointment.SCHEDULED, Appointment.CONFIRMED],
+    ).select_related('patient').order_by('date', 'start_time')[:10]
 
     active_admissions = PatientAdmission.objects.filter(
         admitting_doctor=request.user,
@@ -97,6 +101,7 @@ def doctor_dashboard(request):
     context = {
         'today_appointments': today_appointments,
         'upcoming_appointments': upcoming_appointments,
+        'appointments_needing_followup': appointments_needing_followup,
         'recent_medical_records': recent_medical_records,
         'todays_appointments': today_appointments,  # Alias for template compatibility
         'published_blogs_count': published_blogs_count,
@@ -121,10 +126,9 @@ def receptionist_dashboard(request):
     registration_form_open = False
     appointment_form = AppointmentForm(
         user=request.user,
+        allow_unscheduled=True,
         initial={'patient': selected_patient_id} if selected_patient_id else None,
     )
-    appointment_form.fields['start_time'].widget.attrs.pop('readonly', None)
-    appointment_form.fields['end_time'].widget.attrs.pop('readonly', None)
 
     if request.method == 'POST':
         action = request.POST.get('front_desk_action')
@@ -161,9 +165,11 @@ def receptionist_dashboard(request):
                 registration_form_open = True
         elif action == 'book_appointment':
             selected_patient_id = request.POST.get('patient', '')
-            appointment_form = AppointmentForm(request.POST, user=request.user)
-            appointment_form.fields['start_time'].widget.attrs.pop('readonly', None)
-            appointment_form.fields['end_time'].widget.attrs.pop('readonly', None)
+            appointment_form = AppointmentForm(
+                request.POST,
+                user=request.user,
+                allow_unscheduled=True,
+            )
             existing_appointment = appointment_form.get_existing_booking()
             if existing_appointment:
                 messages.info(request, 'This appointment was already booked.')

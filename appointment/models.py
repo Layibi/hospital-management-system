@@ -185,12 +185,15 @@ class Appointment(models.Model):
     
     patient = models.ForeignKey(Patient, on_delete=models.CASCADE, related_name='appointments')
     booking_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
-    doctor = models.ForeignKey('users.User', on_delete=models.CASCADE, related_name='appointments')
+    doctor = models.ForeignKey(
+        'users.User', on_delete=models.CASCADE, related_name='appointments',
+        null=True, blank=True,
+    )
     
     # Appointment details
-    date = models.DateField()
-    start_time = models.TimeField()
-    end_time = models.TimeField()
+    date = models.DateField(null=True, blank=True)
+    start_time = models.TimeField(null=True, blank=True)
+    end_time = models.TimeField(null=True, blank=True)
     appointment_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default=REGULAR)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=SCHEDULED)
     is_emergency = models.BooleanField(default=False, help_text="Emergency appointments are available 24/7")
@@ -209,79 +212,84 @@ class Appointment(models.Model):
         ordering = ['date', 'start_time']
     
     def __str__(self):
-        return f"Appointment for {self.patient.full_name} with Dr. {self.doctor.get_full_name()} on {self.date} at {self.start_time.strftime('%H:%M')}"
+        doctor_name = self.doctor.get_full_name() if self.doctor else 'Unassigned'
+        schedule = ''
+        if self.date:
+            schedule = f' on {self.date}'
+        if self.start_time:
+            schedule += f' at {self.start_time.strftime("%H:%M")}'
+        return f"Appointment for {self.patient.full_name} with {doctor_name}{schedule}"
     
     def clean(self):
-        """Validate appointment times and availability"""
-        if self.start_time and self.end_time and self.start_time >= self.end_time:
+        """Validate appointment times and availability when a schedule is supplied."""
+        has_complete_time = bool(self.start_time and self.end_time)
+        if has_complete_time and self.start_time >= self.end_time:
             raise ValidationError("Appointment start time must be before end time")
-        
-        # Emergency appointments bypass most validation checks
+        if not self.date or not has_complete_time:
+            return
+
         is_emergency = self.appointment_type == self.EMERGENCY or self.is_emergency
-        
-        # First check for approved leave requests that would make the doctor unavailable
-        leave_requests = DoctorLeaveRequest.objects.filter(
-            doctor=self.doctor,
-            status=DoctorLeaveRequest.APPROVED,
-            start_date__lte=self.date,
-            end_date__gte=self.date
-        )
-        
-        for leave in leave_requests:
-            # Check if appointment time conflicts with leave time
-            if (self.start_time < leave.end_time and self.end_time > leave.start_time):
-                if not is_emergency:
-                    raise ValidationError(f"Doctor is on approved leave during this time")
-        
-        # Define standard working hours
-        import datetime
-        standard_start = datetime.time(8, 0)  # 8:00 AM
-        standard_end = datetime.time(22, 0)   # 10:00 PM (updated from 8:00 PM)
-        
-        # Only check availability slots if the doctor has defined them
-        doctor_has_availability_slots = DoctorAvailability.objects.filter(doctor=self.doctor).exists()
-        
-        if doctor_has_availability_slots:
-            # If doctor has explicit availability slots, check them
-            day_of_week = self.date.weekday()
-            
-            # Find a matching availability slot for the doctor
-            availability = DoctorAvailability.objects.filter(
+
+        if self.doctor:
+            leave_requests = DoctorLeaveRequest.objects.filter(
                 doctor=self.doctor,
-                day_of_week=day_of_week,
-                start_time__lte=self.start_time,
-                end_time__gte=self.end_time
+                status=DoctorLeaveRequest.APPROVED,
+                start_date__lte=self.date,
+                end_date__gte=self.date,
+            )
+            for leave in leave_requests:
+                if self.start_time < leave.end_time and self.end_time > leave.start_time:
+                    if not is_emergency:
+                        raise ValidationError("Doctor is on approved leave during this time")
+
+            import datetime
+            standard_start = datetime.time(8, 0)
+            standard_end = datetime.time(22, 0)
+            doctor_has_availability_slots = DoctorAvailability.objects.filter(
+                doctor=self.doctor,
             ).exists()
-            
-            if not availability and not is_emergency:
-                raise ValidationError("Doctor is not available during this time slot")
-        else:
-            # If no explicit availability slots are defined, use standard hours (8 AM - 10 PM)
-            # but only check for non-emergency appointments
-            if (self.start_time < standard_start or self.end_time > standard_end) and not is_emergency:
+
+            if doctor_has_availability_slots:
+                availability = DoctorAvailability.objects.filter(
+                    doctor=self.doctor,
+                    day_of_week=self.date.weekday(),
+                    start_time__lte=self.start_time,
+                    end_time__gte=self.end_time,
+                ).exists()
+                if not availability and not is_emergency:
+                    raise ValidationError("Doctor is not available during this time slot")
+            elif (
+                self.start_time < standard_start or self.end_time > standard_end
+            ) and not is_emergency:
                 raise ValidationError("Appointment time is outside standard hours (8:00 AM - 10:00 PM)")
-        
-        # Check for overlapping appointments for the doctor
-        overlapping_doctor = Appointment.objects.filter(
-            doctor=self.doctor,
-            date=self.date,
-            status__in=[self.SCHEDULED, self.CONFIRMED]
-        ).exclude(id=self.id)
-        
-        for appt in overlapping_doctor:
-            if (self.start_time < appt.end_time and self.end_time > appt.start_time):
-                raise ValidationError(f"Doctor already has an appointment during this time: {appt}")
-        
-        # Check for overlapping appointments for the patient
+
+            overlapping_doctor = Appointment.objects.filter(
+                doctor=self.doctor,
+                date=self.date,
+                status__in=[self.SCHEDULED, self.CONFIRMED],
+            ).exclude(id=self.id)
+            for appointment in overlapping_doctor:
+                if (
+                    appointment.start_time
+                    and appointment.end_time
+                    and self.start_time < appointment.end_time
+                    and self.end_time > appointment.start_time
+                ):
+                    raise ValidationError(f"Doctor already has an appointment during this time: {appointment}")
+
         overlapping_patient = Appointment.objects.filter(
             patient=self.patient,
             date=self.date,
-            status__in=[self.SCHEDULED, self.CONFIRMED]
+            status__in=[self.SCHEDULED, self.CONFIRMED],
         ).exclude(id=self.id)
-        
-        for appt in overlapping_patient:
-            if (self.start_time < appt.end_time and self.end_time > appt.start_time):
-                raise ValidationError(f"Patient already has an appointment during this time: {appt}")
+        for appointment in overlapping_patient:
+            if (
+                appointment.start_time
+                and appointment.end_time
+                and self.start_time < appointment.end_time
+                and self.end_time > appointment.start_time
+            ):
+                raise ValidationError(f"Patient already has an appointment during this time: {appointment}")
     
     def save(self, *args, **kwargs):
         """Override save to ensure validation is called"""
@@ -293,6 +301,8 @@ class Appointment(models.Model):
     @property
     def is_past(self):
         """Check if appointment is in the past"""
+        if not self.date or not self.end_time:
+            return False
         now = timezone.now()
         appointment_datetime = timezone.make_aware(
             timezone.datetime.combine(self.date, self.end_time)
