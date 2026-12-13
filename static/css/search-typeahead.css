@@ -31,6 +31,20 @@
     overflow-wrap: anywhere;
 }
 
+.site-typeahead-option-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.site-typeahead-select-action {
+    flex: none;
+    color: #145a91;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
 .site-typeahead-option:hover,
 .site-typeahead-option:focus,
 .site-typeahead-option[aria-selected="true"],

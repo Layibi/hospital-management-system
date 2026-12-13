@@ -134,53 +134,24 @@
             <div class="front-desk-section-header">
                 <h2 id="patient-lookup-heading">Find or register a patient</h2>
             </div>
-            <form method="get" class="row g-2 mb-3" role="search" data-live-filter data-live-ajax data-live-results="#front-desk-patient-results">
-                {% if selected_patient %}
-                    <input type="hidden" name="patient_id" value="{{ selected_patient.pk }}">
-                {% endif %}
+            <form method="get" class="row g-2 mb-3" role="search">
                 <div class="col">
                     <label class="visually-hidden" for="patient-search">Search patients</label>
                     <input id="patient-search" class="form-control" type="search" name="patient_search"
-                           value="{{ patient_search }}" placeholder="Name, phone, or patient ID">
+                           value="{{ patient_search }}" placeholder="Name, phone, or patient ID"
+                           data-typeahead-url="{% url 'patient_search_api' %}"
+                           data-typeahead-query-param="q"
+                           data-typeahead-submit-search="true"
+                           data-typeahead-select-url="{% url 'receptionist_dashboard' %}?patient_id={id}#appointment-booking">
                 </div>
                 <div class="col-auto">
                     <button class="btn btn-outline-primary" type="submit">Search</button>
                 </div>
-                <div class="col-auto">
-                    <button class="btn btn-outline-secondary" type="button" data-live-search-clear>Clear</button>
-                </div>
-                <div class="small text-danger mt-2" data-live-search-status role="status" aria-live="polite"></div>
             </form>
 
-            <div id="front-desk-patient-results">
-            {% if patient_search %}
-                {% for patient in patient_results %}
-                    <article class="patient-result d-flex flex-wrap justify-content-between align-items-center gap-2" data-typeahead-value="{{ patient.full_name }}">
-                        <div>
-                            <div class="patient-result-name">{{ patient.full_name }}</div>
-                            <div class="small text-muted">
-                                {{ patient.patient_id }} · {{ patient.phone }} · {% if patient.date_of_birth %}DOB {{ patient.date_of_birth|date:"M d, Y" }}{% elif patient.age_group %}{{ patient.get_age_group_display }}{% else %}DOB not provided{% endif %}
-                            </div>
-                        </div>
-                        <a class="btn btn-sm btn-outline-primary"
-                           href="{% url 'receptionist_dashboard' %}?patient_search={{ patient_search|urlencode }}&patient_id={{ patient.pk }}#appointment-booking">
-                            Select
-                        </a>
-                    </article>
-                {% empty %}
-                    <div class="front-desk-empty">
-                        <strong>No matching patient found.</strong>
-                        <div class="small mt-1">Register a new profile only after checking that no existing patient matches.</div>
-                    </div>
-                {% endfor %}
-                <button class="btn btn-primary btn-sm mt-3" type="button" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
-                    <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register walk-in patient
-                </button>
-            {% else %}
-                <div class="front-desk-empty">
-                    Search by name, phone, or patient ID to select an existing patient.
-                </div>
-            {% endif %}
+            <button class="btn btn-primary btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#registerPatientModal">
+                <i class="bi bi-person-plus me-1" aria-hidden="true"></i> Register walk-in patient
+            </button>
 
             {% if selected_patient %}
                 <div class="alert alert-primary mt-3 mb-0">
@@ -189,7 +160,6 @@
                     <a class="alert-link float-end" href="{% url 'receptionist_dashboard' %}">Clear</a>
                 </div>
             {% endif %}
-            </div>
         </section>
 
         <section class="front-desk-panel" id="appointment-booking" aria-labelledby="appointment-booking-heading">

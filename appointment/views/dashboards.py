@@ -21,7 +21,7 @@ from appointment.models import Appointment, DoctorAvailability, DoctorLeaveReque
 from appointment.forms import AppointmentForm, TimeSlotForm, DoctorAvailabilityForm, AppointmentStatusForm, DoctorLeaveRequestForm, LeaveRequestReviewForm
 from patient.forms import PatientRegistrationForm
 from patient.models import Patient, PatientAdmission
-from patient.normalization import normalize_whitespace, patient_name_search_filter, phone_search_key
+from patient.normalization import normalize_whitespace
 from users.models import User
 from lab.models import LabOrder
 from users.decorators import doctor_required, receptionist_required, nurse_required, pharmacist_required, admin_required, role_required
@@ -231,16 +231,6 @@ def receptionist_dashboard(request):
         appointment_form.initial['patient'] = selected_patient
 
     patient_search = normalize_whitespace(request.GET.get('patient_search', ''))
-    patient_results = Patient.objects.none()
-    if patient_search:
-        patient_filters = (
-            patient_name_search_filter(patient_search)
-            | Q(patient_id__icontains=patient_search)
-        )
-        phone_key = phone_search_key(patient_search)
-        if phone_key:
-            patient_filters |= Q(phone_normalized__icontains=phone_key)
-        patient_results = Patient.objects.filter(patient_filters).order_by('first_name', 'last_name')[:10]
 
     today = timezone.now().date()
     today_appointments = Appointment.objects.filter(
@@ -263,7 +253,6 @@ def receptionist_dashboard(request):
     context = {
         'available_doctors_count': User.objects.filter(role=User.DOCTOR, is_available=True).count(),
         'patient_search': patient_search,
-        'patient_results': patient_results,
         'selected_patient': selected_patient,
         'registration_form': registration_form,
         'registration_form_open': registration_form_open,

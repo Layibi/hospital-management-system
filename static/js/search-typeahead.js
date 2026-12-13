@@ -169,10 +169,22 @@
                 option.className = 'site-typeahead-option';
                 option.setAttribute('role', 'option');
                 option.setAttribute('aria-selected', 'false');
-                option.textContent = item.label;
                 option.addEventListener('mousedown', function (event) {
                     event.preventDefault();
                 });
+                if (input.dataset.typeaheadSelectUrl && item.id !== undefined) {
+                    const heading = document.createElement('span');
+                    heading.className = 'site-typeahead-option-heading';
+                    const label = document.createElement('span');
+                    label.textContent = item.label;
+                    const selectAction = document.createElement('span');
+                    selectAction.className = 'site-typeahead-select-action';
+                    selectAction.textContent = 'Select';
+                    heading.append(label, selectAction);
+                    option.appendChild(heading);
+                } else {
+                    option.textContent = item.label;
+                }
                 if (item.detail && item.detail !== item.label) {
                     const detail = document.createElement('span');
                     detail.className = 'site-typeahead-detail';
@@ -194,6 +206,13 @@
     }
 
     function choose(input, item) {
+        if (input.dataset.typeaheadSelectUrl && item.id !== undefined) {
+            const destination = input.dataset.typeaheadSelectUrl
+                .replace('{id}', encodeURIComponent(item.id))
+                .replace('{query}', encodeURIComponent(input.value.trim()));
+            window.location.assign(destination);
+            return;
+        }
         input.value = item.value;
         closeMenu(input);
         input.focus({ preventScroll: true });
@@ -294,10 +313,18 @@
                     }
                     const items = endpoint
                         ? (response.results || []).map(function (result) {
-                            const detail = result.text && result.name
-                                ? result.text.replace(result.name, '').replace(/^\s*[·-]\s*/, '').trim()
-                                : '';
+                            const patientDetails = [
+                                result.patient_id,
+                                result.phone,
+                                result.date_of_birth ? 'DOB ' + result.date_of_birth : result.age_group
+                            ].filter(Boolean);
+                            const detail = patientDetails.length
+                                ? patientDetails.join(' · ')
+                                : result.text && result.name
+                                    ? result.text.replace(result.name, '').replace(/^\s*[·-]\s*/, '').trim()
+                                    : '';
                             return {
+                                id: result.id,
                                 value: result.name || result.text || '',
                                 label: result.name || result.text || '',
                                 detail: detail
@@ -341,6 +368,16 @@
         }
         input.addEventListener('input', handleInput);
         input.addEventListener('search', handleInput);
+        if (
+            input.dataset.typeaheadSubmitSearch
+            && form
+            && form.method.toLowerCase() === 'get'
+        ) {
+            form.addEventListener('submit', function (event) {
+                event.preventDefault();
+                fetchSuggestions(input);
+            });
+        }
         input.addEventListener('focus', function () {
             if (input.value.trim()) {
                 if (!form || form.method.toLowerCase() !== 'get') {
@@ -373,6 +410,9 @@
                 closeMenu(input);
             }
         });
+        if (input.dataset.typeaheadUrl && input.value.trim()) {
+            fetchSuggestions(input);
+        }
     }
 
     document.querySelectorAll(searchInputSelector).forEach(function (input) {
